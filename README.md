@@ -24,6 +24,21 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 - `SEED_ENABLED`: carga datos de prueba al arrancar (`config/DataSeeder`), solo con la base vacía.
 - `COOKIE_SECURE` / `COOKIE_SAME_SITE`: atributos de la cookie del login. En local `false` / `Lax`.
 
+## Producción
+
+Se arranca con `SPRING_PROFILES_ACTIVE=prod` (`application-prod.properties`). Ahí no hay
+defaults para secretos ni direcciones: si falta una variable, la app no levanta. Hacen falta
+`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `MINIO_URL`, `MINIO_USER`, `MINIO_PASSWORD`,
+`CORS_ORIGINS`, `JWT_SECRET`, `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` y
+`FRONTEND_URL` (`DB_PORT` y `MAIL_PORT` tienen default: 3306 y 587).
+
+- La cookie del login va siempre con `Secure`, así que la API tiene que estar detrás de https.
+- Front y API en el mismo dominio (`app.x.com` y `api.x.com`): alcanza con el default,
+  `COOKIE_SAME_SITE=Lax`. En dominios distintos: `COOKIE_SAME_SITE=None`, si no el navegador no
+  manda la cookie y todo da 401.
+- El seed está apagado y no se puede prender por variable.
+- No imprime el SQL en el log.
+
 ## Esquema de la base (Flyway)
 
 El esquema lo arma Flyway con los scripts de `src/main/resources/db/migration`; Hibernate solo
