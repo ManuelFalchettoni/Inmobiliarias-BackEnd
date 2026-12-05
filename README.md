@@ -42,6 +42,8 @@ defaults para secretos ni direcciones: si falta una variable, la app no levanta.
   manda la cookie y todo da 401.
 - El seed está apagado y no se puede prender por variable.
 - No imprime el SQL en el log.
+- `GET /actuator/health` responde `{"status":"UP"}` sin login, para el health check de la
+  plataforma. Mira la base, no el SMTP.
 
 ## Esquema de la base (Flyway)
 

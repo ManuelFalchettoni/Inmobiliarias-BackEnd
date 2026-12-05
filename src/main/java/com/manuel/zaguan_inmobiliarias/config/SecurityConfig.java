@@ -40,6 +40,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         //error: adonde Spring manda las excepciones no previstas; sin esto salian como 401
                         .requestMatchers("/api/auth/**", "/error").permitAll()
+                        //El health check lo consulta la plataforma, sin login. Solo dice UP o DOWN
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         //Dar de alta, de baja, restaurar o listar inmobiliarias: solo el admin
                         .requestMatchers(HttpMethod.GET, "/api/agencies").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/agencies").hasRole("ADMIN")
