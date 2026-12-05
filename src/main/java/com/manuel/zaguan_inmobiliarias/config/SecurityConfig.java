@@ -17,7 +17,9 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
+import java.time.Duration;
 import java.util.List;
 
 @Configuration
@@ -28,12 +30,27 @@ public class SecurityConfig {
     //usuario; lo que ve cada uno dentro de su inmobiliaria lo decide AgencyScopeService
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtService jwtService,
-                                           JpaUserRepository jpaUserRepository) throws Exception {
+                                           JpaUserRepository jpaUserRepository,
+                                           @Value("${app.rate-limit.login.max-attempts}") int loginMax,
+                                           @Value("${app.rate-limit.login.window}") Duration loginWindow,
+                                           @Value("${app.rate-limit.password-forgot.max-attempts}") int forgotMax,
+                                           @Value("${app.rate-limit.password-forgot.window}") Duration forgotWindow,
+                                           @Value("${app.rate-limit.register.max-attempts}") int registerMax,
+                                           @Value("${app.rate-limit.register.window}") Duration registerWindow)
+            throws Exception {
+        RateLimitFilter rateLimitFilter = new RateLimitFilter(
+                new RateLimitFilter.Limit("/api/auth/login", loginMax, loginWindow),
+                new RateLimitFilter.Limit("/api/auth/password/forgot", forgotMax, forgotWindow),
+                new RateLimitFilter.Limit("/api/auth/register", registerMax, registerWindow));
+
         http
                 //Sin esto el bean de abajo no se usa: el filtro de CORS es parte de la cadena
                 .cors(Customizer.withDefaults())
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                //Despues de CORS: si va antes, el 429 sale sin headers de CORS y el navegador lo
+                //muestra como error de red en vez de 429
+                .addFilterAfter(rateLimitFilter, CorsFilter.class)
                 .addFilterBefore(new JwtFilter(jwtService, jpaUserRepository), UsernamePasswordAuthenticationFilter.class)
                 //Sin login, 401. Sin esto Spring devuelve 403, que es para "logueado pero sin permiso"
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

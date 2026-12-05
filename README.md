@@ -19,7 +19,7 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 `MAIL_PASSWORD`, `MAIL_FROM`, `CRM_ALERT_REMINDER_HOURS`, `CRM_ALERT_CHECK_INTERVAL_MS`,
 `FRONTEND_URL`, `PASSWORD_RESET_EXPIRATION_MINUTES`, `SEED_ENABLED`, `SEED_PROPERTIES`,
 `SEED_PEOPLE`, `SEED_PHOTOS_PER_PROPERTY`, `COOKIE_SECURE`, `COOKIE_SAME_SITE`,
-`MINIO_PUBLIC_URL`.
+`MINIO_PUBLIC_URL`, `RATE_LIMIT_LOGIN`, `RATE_LIMIT_PASSWORD_FORGOT`, `RATE_LIMIT_REGISTER`.
 
 - `JWT_SECRET`: mínimo 32 caracteres (256 bits); con menos, el login da 500 al firmar el token.
 - `SEED_ENABLED`: carga datos de prueba al arrancar (`config/DataSeeder`), solo con la base vacía.
@@ -27,6 +27,8 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 - `MINIO_PUBLIC_URL`: con qué dirección se arman las URLs de las fotos que ve el navegador. Por
   defecto, la misma que `MINIO_URL`. Hace falta cuando la app le habla a MinIO por una dirección
   interna (`http://minio:9000`) y el navegador por otra (`https://fotos.x.com`).
+- `RATE_LIMIT_*`: intentos por IP en el login (10 cada 5 min), "olvidé mi contraseña" (5 cada
+  15 min) y el registro (10 por hora). Pasado el límite, 429 con `Retry-After`.
 
 ## Producción
 
@@ -42,6 +44,8 @@ defaults para secretos ni direcciones: si falta una variable, la app no levanta.
   manda la cookie y todo da 401.
 - El seed está apagado y no se puede prender por variable.
 - No imprime el SQL en el log.
+- Toma la IP del cliente y el https de los headers `X-Forwarded-*` del proxy, si el proxy está en
+  una IP privada. Si no, el límite de intentos ve a todos con la IP del proxy.
 - `GET /actuator/health` responde `{"status":"UP"}` sin login, para el health check de la
   plataforma. Mira la base, no el SMTP.
 
