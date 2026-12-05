@@ -49,6 +49,15 @@ defaults para secretos ni direcciones: si falta una variable, la app no levanta.
 - `GET /actuator/health` responde `{"status":"UP"}` sin login, para el health check de la
   plataforma. Mira la base, no el SMTP.
 
+Con Docker (el `Dockerfile` ya arranca con el perfil `prod`):
+
+```
+docker build -t zaguan-api .
+docker run -p 8080:8080 --env-file .env zaguan-api
+```
+
+El `.env` tiene las variables de arriba, una por línea (`DB_HOST=...`), y está en el `.gitignore`.
+
 ## Esquema de la base (Flyway)
 
 El esquema lo arma Flyway con los scripts de `src/main/resources/db/migration`; Hibernate solo

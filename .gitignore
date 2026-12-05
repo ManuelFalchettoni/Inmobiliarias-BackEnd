@@ -33,5 +33,9 @@ build/
 .vscode/
 
 
+### Secretos (docker run --env-file .env) ###
+.env
+.env.*
+
 ### Storage ###
 uploads/
