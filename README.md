@@ -24,6 +24,17 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 - `SEED_ENABLED`: carga datos de prueba al arrancar (`config/DataSeeder`), solo con la base vacía.
 - `COOKIE_SECURE` / `COOKIE_SAME_SITE`: atributos de la cookie del login. En local `false` / `Lax`.
 
+## Esquema de la base (Flyway)
+
+El esquema lo arma Flyway con los scripts de `src/main/resources/db/migration`; Hibernate solo
+valida al arrancar (`ddl-auto=validate`) que las entidades coincidan con las tablas.
+
+- Un cambio en una entidad (campo nuevo, tabla nueva, largo distinto) va acompañado de un
+  script nuevo: `V2__descripcion.sql`, `V3__...`. Sin el script la app no arranca.
+- Los scripts que ya corrieron no se editan: Flyway guarda su checksum y si cambia no arranca.
+- Una base que ya tenía las tablas de cuando las creaba Hibernate se marca como V1 sola
+  (`baseline-on-migrate`), sin correr el script.
+
 ## Datos de prueba
 
 `DataSeeder` carga dos cosas: los datos fijos (usuarios para el login, todos con
@@ -46,7 +57,7 @@ y después arrancar la app de nuevo.
 
 - MySQL: contenedor en el 3307 (no 3306, para no chocar con un MySQL instalado), con `root` /
   `root`. Con Docker, la app se conecta al contenedor e ignora las `DB_*`; sin Docker usa las
-  `DB_*`. El esquema lo crea Hibernate con `ddl-auto=update`.
+  `DB_*`. El esquema lo crea Flyway (ver más arriba).
 - MinIO: API en el puerto 9000, consola en `http://localhost:9001` (`admin` / `admin12345`).
 - MinIO no hace falta para arrancar: el bucket se prepara en la primera subida. Sin MinIO
   fallan solo el `POST` y el `DELETE` de fotos, con 500; los `GET` andan igual, porque la URL
