@@ -18,10 +18,11 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 `CORS_ORIGINS`, `JWT_SECRET`, `JWT_EXPIRATION`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`,
 `MAIL_PASSWORD`, `MAIL_FROM`, `CRM_ALERT_REMINDER_HOURS`, `CRM_ALERT_CHECK_INTERVAL_MS`,
 `FRONTEND_URL`, `PASSWORD_RESET_EXPIRATION_MINUTES`, `SEED_ENABLED`, `SEED_PROPERTIES`,
-`SEED_PEOPLE`, `SEED_PHOTOS_PER_PROPERTY`.
+`SEED_PEOPLE`, `SEED_PHOTOS_PER_PROPERTY`, `COOKIE_SECURE`, `COOKIE_SAME_SITE`.
 
 - `JWT_SECRET`: mínimo 32 caracteres (256 bits); con menos, el login da 500 al firmar el token.
 - `SEED_ENABLED`: carga datos de prueba al arrancar (`config/DataSeeder`), solo con la base vacía.
+- `COOKIE_SECURE` / `COOKIE_SAME_SITE`: atributos de la cookie del login. En local `false` / `Lax`.
 
 ## Datos de prueba
 
