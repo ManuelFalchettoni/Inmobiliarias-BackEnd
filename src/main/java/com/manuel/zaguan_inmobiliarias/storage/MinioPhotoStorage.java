@@ -33,12 +33,15 @@ public class MinioPhotoStorage implements PhotoStorage {
     private volatile boolean bucketReady = false;
 
     public MinioPhotoStorage(MinioClient minioClient,
-                             @Value("${minio.url}") String url,
+                             @Value("${minio.public-url}") String publicBaseUrl,
                              @Value("${minio.bucket}") String bucket) {
         this.minioClient = minioClient;
         this.bucket = bucket;
-        //Asi queda la URL de cada foto: http://localhost:9000/photos/<uuid>.jpg
-        this.publicUrl = url + "/" + bucket;
+        //Con minio.public-url y no minio.url: la app puede hablarle a MinIO por una direccion interna
+        //(http://minio:9000) que el navegador no alcanza. Asi queda la URL de cada foto:
+        //http://localhost:9000/photos/<uuid>.jpg. Como en la base se guarda solo el nombre, cambiar
+        //esta direccion cambia la URL de todas las fotos, tambien las viejas
+        this.publicUrl = publicBaseUrl.replaceAll("/+$", "") + "/" + bucket;
     }
 
     @Override
