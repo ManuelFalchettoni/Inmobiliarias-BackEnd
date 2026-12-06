@@ -34,12 +34,33 @@ public class EmailTemplateInitializer implements CommandLineRunner {
             <p>Si no lo pediste vos, ignorá este mail: tu contraseña no cambia.</p>
             """;
 
+    //Le llega a Zaguan, no a la inmobiliaria. Los valores los escribio alguien sin cuenta:
+    //resolveHtml los escapa, y en el asunto van sin saltos de linea
+    private static final String AGENCY_SIGNUP_REQUEST_SUBJECT = "Nueva solicitud de cuenta: {{companyName}}";
+
+    private static final String AGENCY_SIGNUP_REQUEST_BODY = """
+            <p>Una inmobiliaria pidió una cuenta en Zaguan. Respondiendo este mail le escribís a {{email}}.</p>
+            <table cellpadding="4">
+              <tr><td><strong>Contacto</strong></td><td>{{contactName}}</td></tr>
+              <tr><td><strong>Razón social</strong></td><td>{{companyName}}</td></tr>
+              <tr><td><strong>Nombre público</strong></td><td>{{publicName}}</td></tr>
+              <tr><td><strong>CUIT</strong></td><td>{{cuit}}</td></tr>
+              <tr><td><strong>Email</strong></td><td>{{email}}</td></tr>
+              <tr><td><strong>Teléfono</strong></td><td>{{phoneNumber}}</td></tr>
+              <tr><td><strong>Dirección</strong></td><td>{{address}}</td></tr>
+              <tr><td><strong>Web</strong></td><td>{{webURL}}</td></tr>
+            </table>
+            <p><strong>Mensaje:</strong></p>
+            <p style="white-space: pre-line">{{message}}</p>
+            """;
+
     private final JpaEmailTemplateRepository jpaEmailTemplateRepository;
 
     @Override
     public void run(String... args) {
         createIfMissing(EmailTemplateKeysEnum.CRM_ALERT_REMINDER, CRM_ALERT_REMINDER_SUBJECT, CRM_ALERT_REMINDER_BODY);
         createIfMissing(EmailTemplateKeysEnum.PASSWORD_RESET, PASSWORD_RESET_SUBJECT, PASSWORD_RESET_BODY);
+        createIfMissing(EmailTemplateKeysEnum.AGENCY_SIGNUP_REQUEST, AGENCY_SIGNUP_REQUEST_SUBJECT, AGENCY_SIGNUP_REQUEST_BODY);
     }
 
     private void createIfMissing(EmailTemplateKeysEnum key, String subject, String body) {

@@ -36,12 +36,16 @@ public class SecurityConfig {
                                            @Value("${app.rate-limit.password-forgot.max-attempts}") int forgotMax,
                                            @Value("${app.rate-limit.password-forgot.window}") Duration forgotWindow,
                                            @Value("${app.rate-limit.register.max-attempts}") int registerMax,
-                                           @Value("${app.rate-limit.register.window}") Duration registerWindow)
+                                           @Value("${app.rate-limit.register.window}") Duration registerWindow,
+                                           @Value("${app.rate-limit.agency-signup.max-attempts}") int agencySignupMax,
+                                           @Value("${app.rate-limit.agency-signup.window}") Duration agencySignupWindow)
             throws Exception {
         RateLimitFilter rateLimitFilter = new RateLimitFilter(
                 new RateLimitFilter.Limit("/api/auth/login", loginMax, loginWindow),
                 new RateLimitFilter.Limit("/api/auth/password/forgot", forgotMax, forgotWindow),
-                new RateLimitFilter.Limit("/api/auth/register", registerMax, registerWindow));
+                new RateLimitFilter.Limit("/api/auth/register", registerMax, registerWindow),
+                //Solo cuentan las solicitudes que mandaron el mail: un 400 por un dato mal cargado no gasta intentos
+                new RateLimitFilter.Limit("/api/agency-signup-requests", agencySignupMax, agencySignupWindow, true));
 
         http
                 //Sin esto el bean de abajo no se usa: el filtro de CORS es parte de la cadena
@@ -59,6 +63,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/error").permitAll()
                         //El health check lo consulta la plataforma, sin login. Solo dice UP o DOWN
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        //El formulario "quiero una cuenta": lo manda una inmobiliaria que todavia no tiene usuario
+                        .requestMatchers(HttpMethod.POST, "/api/agency-signup-requests").permitAll()
                         //Dar de alta, de baja, restaurar o listar inmobiliarias: solo el admin
                         .requestMatchers(HttpMethod.GET, "/api/agencies").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/agencies").hasRole("ADMIN")

@@ -19,7 +19,8 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 `MAIL_PASSWORD`, `MAIL_FROM`, `CRM_ALERT_REMINDER_HOURS`, `CRM_ALERT_CHECK_INTERVAL_MS`,
 `FRONTEND_URL`, `PASSWORD_RESET_EXPIRATION_MINUTES`, `SEED_ENABLED`, `SEED_PROPERTIES`,
 `SEED_PEOPLE`, `SEED_PHOTOS_PER_PROPERTY`, `COOKIE_SECURE`, `COOKIE_SAME_SITE`,
-`MINIO_PUBLIC_URL`, `RATE_LIMIT_LOGIN`, `RATE_LIMIT_PASSWORD_FORGOT`, `RATE_LIMIT_REGISTER`.
+`MINIO_PUBLIC_URL`, `RATE_LIMIT_LOGIN`, `RATE_LIMIT_PASSWORD_FORGOT`, `RATE_LIMIT_REGISTER`,
+`RATE_LIMIT_AGENCY_SIGNUP`, `AGENCY_SIGNUP_NOTIFY_TO`.
 
 - `JWT_SECRET`: mínimo 32 caracteres (256 bits); con menos, el login da 500 al firmar el token.
 - `SEED_ENABLED`: carga datos de prueba al arrancar (`config/DataSeeder`), solo con la base vacía.
@@ -28,7 +29,12 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
   defecto, la misma que `MINIO_URL`. Hace falta cuando la app le habla a MinIO por una dirección
   interna (`http://minio:9000`) y el navegador por otra (`https://fotos.x.com`).
 - `RATE_LIMIT_*`: intentos por IP en el login (10 cada 5 min), "olvidé mi contraseña" (5 cada
-  15 min) y el registro (10 por hora). Pasado el límite, 429 con `Retry-After`.
+  15 min), el registro (10 por hora) y las solicitudes de cuenta (3 por hora, cuentan solo las
+  que mandaron el mail). Pasado el límite, 429 con `Retry-After`.
+- `AGENCY_SIGNUP_NOTIFY_TO`: a dónde llegan las solicitudes de cuenta de inmobiliarias nuevas
+  (`POST /api/agency-signup-requests`, sin login). Por defecto `zaguaninmobiliarias@gmail.com`.
+  El mail trae los datos para darla de alta y `Reply-To` de la inmobiliaria, para contestarle
+  directo. La solicitud no se guarda: si el mail no sale, responde 503.
 
 ## Producción
 
