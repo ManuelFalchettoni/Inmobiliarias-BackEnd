@@ -23,7 +23,7 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 `RATE_LIMIT_AGENCY_SIGNUP`, `AGENCY_SIGNUP_NOTIFY_TO`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`,
 `ADMIN_PHONE`.
 
-- `JWT_SECRET`: mínimo 32 caracteres (256 bits); con menos, el login da 500 al firmar el token.
+- `JWT_SECRET`: mínimo 32 caracteres (256 bits); con menos, la app no arranca.
 - `SEED_ENABLED`: carga datos de prueba al arrancar (`config/DataSeeder`), solo con la base vacía.
 - `COOKIE_SECURE` / `COOKIE_SAME_SITE`: atributos de la cookie del login. En local `false` / `Lax`.
 - `MINIO_PUBLIC_URL`: con qué dirección se arman las URLs de las fotos que ve el navegador. Por

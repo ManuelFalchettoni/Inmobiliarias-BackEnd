@@ -9,18 +9,31 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
 
 @Service
 public class JwtService {
-    @Value ("${jwt.secret}")
-    private String secret;
+    //HS256 pide una clave de al menos 256 bits
+    private static final int MIN_SECRET_BYTES = 32;
 
-    @Value("${jwt.expiration}")
-    private Long expiration;
+    private final SecretKey key;
+    private final Long expiration;
 
-    private Key getKey() { return Keys.hmacShaKeyFor(secret.getBytes());}
+    //La clave se valida al arrancar: con menos de 32 bytes JJWT tira WeakKeyException recien al
+    //firmar, y la app levantaba bien pero cada login daba 500
+    public JwtService(@Value("${jwt.secret}") String secret, @Value("${jwt.expiration}") Long expiration) {
+        byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (secretBytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException("JWT_SECRET must be at least " + MIN_SECRET_BYTES
+                    + " bytes long, it has " + secretBytes.length);
+        }
+        this.key = Keys.hmacShaKeyFor(secretBytes);
+        this.expiration = expiration;
+    }
+
+    private Key getKey() { return key;}
 
     public String generateToken (String email, UserRol userRol, Long userId, String username){
         return Jwts.builder()
@@ -61,7 +74,6 @@ public class JwtService {
     public Long getUserIdFromToken(String token){
         return getClaims(token).get("userId",Long.class);
     }
-
     public boolean isTokenValid (String token){
         try{
             Jwts.parser().verifyWith((SecretKey) getKey()).build().parseSignedClaims(token);
