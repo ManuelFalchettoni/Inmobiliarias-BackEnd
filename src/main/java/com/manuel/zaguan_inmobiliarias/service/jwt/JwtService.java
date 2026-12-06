@@ -1,6 +1,7 @@
 package com.manuel.zaguan_inmobiliarias.service.jwt;
 
 import com.manuel.zaguan_inmobiliarias.dto.response.user.UserResponse;
+import com.manuel.zaguan_inmobiliarias.entity.user.User;
 import com.manuel.zaguan_inmobiliarias.enums.user.UserRol;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -35,12 +36,18 @@ public class JwtService {
 
     private Key getKey() { return key;}
 
-    public String generateToken (String email, UserRol userRol, Long userId, String username){
+    //tokenVersion: el token sirve mientras coincida con el del usuario (lo revisa JwtFilter). Cambiar
+    //la contraseña lo sube y deja sin efecto los tokens anteriores.
+    //remember: si el login fue con "recordarme", para que la cookie nueva que se arma al cambiar la
+    //contraseña dure lo mismo que la anterior
+    public String generateToken(User user, boolean remember){
         return Jwts.builder()
-                .subject(email)
-                .claim("role", userRol.name())
-                .claim("userId", userId)
-                .claim("username", username)
+                .subject(user.getEmail())
+                .claim("role", user.getRol().name())
+                .claim("userId", user.getId())
+                .claim("username", user.getName())
+                .claim("ver", user.getTokenVersion())
+                .claim("rem", remember)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(getKey())
@@ -74,6 +81,18 @@ public class JwtService {
     public Long getUserIdFromToken(String token){
         return getClaims(token).get("userId",Long.class);
     }
+
+    //Los tokens de antes de que existiera "ver" cuentan como version 0, la de todos los usuarios
+    //que nunca cambiaron la contraseña: asi el deploy no desloguea a nadie
+    public int getTokenVersionFromToken(String token){
+        Integer version = getClaims(token).get("ver", Integer.class);
+        return version == null ? 0 : version;
+    }
+
+    public boolean getRememberFromToken(String token){
+        return Boolean.TRUE.equals(getClaims(token).get("rem", Boolean.class));
+    }
+
     public boolean isTokenValid (String token){
         try{
             Jwts.parser().verifyWith((SecretKey) getKey()).build().parseSignedClaims(token);

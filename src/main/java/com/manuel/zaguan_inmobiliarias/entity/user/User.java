@@ -69,4 +69,13 @@ public class User {
     @Enumerated (EnumType.STRING)
     private UserRol rol;
 
+    //Va adentro del token: si no coincide con la del usuario, el token no sirve (JwtFilter).
+    //Cambiar la contraseña la sube, asi una sesion robada se corta aunque el token no haya vencido
+    @Column(nullable = false)
+    private int tokenVersion;
+
+    public void revokeTokens() {
+        tokenVersion++;
+    }
+
 }

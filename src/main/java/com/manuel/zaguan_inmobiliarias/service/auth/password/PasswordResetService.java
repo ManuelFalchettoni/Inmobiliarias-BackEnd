@@ -34,6 +34,8 @@ public class PasswordResetService {
 
         //La contraseña nunca se guarda como llega: se guarda el hash de BCrypt
         user.setPassword(passwordEncoder.encode(request.password()));
+        //Corta las sesiones abiertas: si la recupero porque alguien mas entro, ese queda afuera
+        user.revokeTokens();
         //Este y cualquier otro que quedara pendiente
         jpaPasswordResetTokenRepository.invalidateAllForUser(user.getId(), now);
     }

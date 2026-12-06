@@ -270,6 +270,11 @@ La inmobiliaria sale del usuario logueado, no del request:
 Contratos, dueños, partes de contratos y leads no tienen `agencyId` propio: toman el de su
 propiedad.
 
+**Sesiones.** Un token deja de servir antes de vencer si el usuario se da de baja o si cambia
+la contraseña (desde la cuenta, por un admin o con "olvidé mi contraseña"): se cortan todas las
+sesiones abiertas. Al que la cambia desde `PATCH /api/users/me/password` le llega una cookie
+nueva en esa misma respuesta, así no tiene que volver a loguearse.
+
 ## CORS
 
 Configurado en `SecurityConfig`, aplica a `/api/**`.

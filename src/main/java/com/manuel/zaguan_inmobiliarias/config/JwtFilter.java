@@ -39,9 +39,13 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
         if (token != null && jwtService.isTokenValid(token)) {
-            //Activo: uno dado de baja despues del login no entra aunque su token siga vigente
+            //Activo: uno dado de baja despues del login no entra aunque su token siga vigente.
+            //Misma version: si cambio la contraseña despues del login, el token viejo ya no sirve
             Long userId = jwtService.getUserIdFromToken(token);
-            User user = jpaUserRepository.findByIdAndActiveTrue(userId).orElse(null);
+            int tokenVersion = jwtService.getTokenVersionFromToken(token);
+            User user = jpaUserRepository.findByIdAndActiveTrue(userId)
+                    .filter(u -> u.getTokenVersion() == tokenVersion)
+                    .orElse(null);
 
             if (user != null) {
                 UserPrincipal userPrincipal = new UserPrincipal(

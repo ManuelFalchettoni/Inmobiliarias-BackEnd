@@ -25,6 +25,6 @@ public class AuthUserLoginService {
             throw new InvalidCredentialsException();
         }
 
-        return jwtService.generateToken(user.getEmail(), user.getRol(), user.getId(), user.getName());
+        return jwtService.generateToken(user, Boolean.TRUE.equals(loginRequest.getRemember()));
     }
 }

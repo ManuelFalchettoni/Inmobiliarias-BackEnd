@@ -3,12 +3,17 @@ package com.manuel.zaguan_inmobiliarias.controller.user;
 import com.manuel.zaguan_inmobiliarias.dto.request.user.UserPasswordRequest;
 import com.manuel.zaguan_inmobiliarias.dto.request.user.UserUpdateRequest;
 import com.manuel.zaguan_inmobiliarias.dto.response.user.UserResponse;
+import com.manuel.zaguan_inmobiliarias.entity.user.User;
+import com.manuel.zaguan_inmobiliarias.service.auth.AuthCookieService;
+import com.manuel.zaguan_inmobiliarias.service.jwt.JwtService;
 import com.manuel.zaguan_inmobiliarias.service.user.UserFinderService;
 import com.manuel.zaguan_inmobiliarias.service.user.UserPasswordUpdaterService;
 import com.manuel.zaguan_inmobiliarias.service.user.UserUpdaterService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -25,6 +30,8 @@ public class UserMeController {
     private final UserFinderService userFinderService;
     private final UserUpdaterService userUpdaterService;
     private final UserPasswordUpdaterService userPasswordUpdaterService;
+    private final JwtService jwtService;
+    private final AuthCookieService authCookieService;
 
     @GetMapping
     public ResponseEntity<UserResponse> get(){
@@ -36,9 +43,17 @@ public class UserMeController {
         return ResponseEntity.ok(userUpdaterService.updateMe(userUpdateRequest));
     }
 
+    //Cambiar la contraseña corta todas las sesiones, tambien esta: se le manda una cookie nueva
+    //para que siga logueado aca. Las demas (otra compu, alguien que le robo la sesion) quedan afuera.
+    //"Recordarme" sale del token actual, asi la cookie nueva dura lo mismo que la anterior
     @PatchMapping("/password")
-    public ResponseEntity<Void> updatePassword(@Valid @RequestBody UserPasswordRequest userPasswordRequest){
-        userPasswordUpdaterService.updateMyPassword(userPasswordRequest);
-        return ResponseEntity.noContent().build();
+    public ResponseEntity<Void> updatePassword(@Valid @RequestBody UserPasswordRequest userPasswordRequest,
+                                               @CookieValue(AuthCookieService.NAME) String currentToken){
+        User user = userPasswordUpdaterService.updateMyPassword(userPasswordRequest);
+        String newToken = jwtService.generateToken(user, jwtService.getRememberFromToken(currentToken));
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE,
+                        authCookieService.login(newToken, jwtService.getRememberFromToken(currentToken)))
+                .build();
     }
 }

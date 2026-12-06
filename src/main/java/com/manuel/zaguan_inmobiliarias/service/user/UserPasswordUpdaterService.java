@@ -32,14 +32,17 @@ public class UserPasswordUpdaterService {
         changePassword(user, userPasswordRequest);
     }
 
-    //Sin control de inmobiliaria: es el propio usuario, y un USER todavia no tiene
+    //Sin control de inmobiliaria: es el propio usuario, y un USER todavia no tiene.
+    //Devuelve el usuario: el cambio corta tambien la sesion actual, y el controller le arma un
+    //token nuevo para que no tenga que volver a loguearse
     @Transactional
-    public void updateMyPassword(UserPasswordRequest userPasswordRequest){
+    public User updateMyPassword(UserPasswordRequest userPasswordRequest){
         Long id = agencyScopeService.currentUserId();
         User user = jpaUserRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
 
         changePassword(user, userPasswordRequest);
+        return user;
     }
 
     private void changePassword(User user, UserPasswordRequest userPasswordRequest){
@@ -50,5 +53,7 @@ public class UserPasswordUpdaterService {
 
         //La contraseña nunca se guarda como llega: se guarda el hash de BCrypt
         user.setPassword(passwordEncoder.encode(userPasswordRequest.getPassword()));
+        //Corta las sesiones abiertas con la contraseña vieja (JwtFilter compara la version)
+        user.revokeTokens();
     }
 }
