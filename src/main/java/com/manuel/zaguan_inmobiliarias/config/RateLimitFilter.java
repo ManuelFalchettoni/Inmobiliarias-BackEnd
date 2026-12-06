@@ -24,8 +24,15 @@ import java.util.concurrent.ConcurrentHashMap;
 //por su lado (el limite real se multiplica por la cantidad de instancias)
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    //Cuantos intentos por IP entran en cada ventana
-    public record Limit(String path, int maxAttempts, Duration window) {}
+    //Cuantos intentos por IP entran en cada ventana.
+    //onlySuccessful: cuentan solo los que salieron bien (2xx). En el login cuentan todos, porque lo
+    //que se frena es probar contraseñas; en un formulario que manda un mail cuentan solo los mails
+    //mandados, asi un 400 por un dato mal cargado no gasta intentos
+    public record Limit(String path, int maxAttempts, Duration window, boolean onlySuccessful) {
+        public Limit(String path, int maxAttempts, Duration window) {
+            this(path, maxAttempts, window, false);
+        }
+    }
 
     private record Window(long startMillis, int count) {}
 
@@ -66,7 +73,19 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        filterChain.doFilter(request, response);
+        //Se cuenta antes de atender y se devuelve despues si fallo: si se contara recien al final,
+        //varios requests al mismo tiempo pasarian todos antes de que se sume ninguno
+        boolean successful = false;
+        try {
+            filterChain.doFilter(request, response);
+            successful = response.getStatus() < 400;
+        } finally {
+            if (limit.onlySuccessful() && !successful) {
+                windows.computeIfPresent(key, (k, w) -> w.startMillis() == window.startMillis() && w.count() > 0
+                        ? new Window(w.startMillis(), w.count() - 1)
+                        : w);
+            }
+        }
     }
 
     //Mismo formato que ApiErrorResponse, el de GlobalExceptionHandler. A mano porque los filtros
