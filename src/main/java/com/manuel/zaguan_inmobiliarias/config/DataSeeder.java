@@ -44,6 +44,8 @@ import lombok.extern.slf4j.Slf4j;
 import net.datafaker.Faker;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -76,6 +78,8 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true")
+//Antes que AdminBootstrap: el seed solo carga con la base vacia
+@Order(Ordered.LOWEST_PRECEDENCE - 1)
 public class DataSeeder implements CommandLineRunner {
 
     private static final String SEED_PASSWORD = "Password123";

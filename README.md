@@ -20,7 +20,8 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 `FRONTEND_URL`, `PASSWORD_RESET_EXPIRATION_MINUTES`, `SEED_ENABLED`, `SEED_PROPERTIES`,
 `SEED_PEOPLE`, `SEED_PHOTOS_PER_PROPERTY`, `COOKIE_SECURE`, `COOKIE_SAME_SITE`,
 `MINIO_PUBLIC_URL`, `RATE_LIMIT_LOGIN`, `RATE_LIMIT_PASSWORD_FORGOT`, `RATE_LIMIT_REGISTER`,
-`RATE_LIMIT_AGENCY_SIGNUP`, `AGENCY_SIGNUP_NOTIFY_TO`.
+`RATE_LIMIT_AGENCY_SIGNUP`, `AGENCY_SIGNUP_NOTIFY_TO`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`,
+`ADMIN_PHONE`.
 
 - `JWT_SECRET`: mínimo 32 caracteres (256 bits); con menos, el login da 500 al firmar el token.
 - `SEED_ENABLED`: carga datos de prueba al arrancar (`config/DataSeeder`), solo con la base vacía.
@@ -49,6 +50,10 @@ defaults para secretos ni direcciones: si falta una variable, la app no levanta.
   `COOKIE_SAME_SITE=Lax`. En dominios distintos: `COOKIE_SAME_SITE=None`, si no el navegador no
   manda la cookie y todo da 401.
 - El seed está apagado y no se puede prender por variable.
+- La cuenta ADMIN de Zaguan se crea al arrancar con `ADMIN_EMAIL` y `ADMIN_PASSWORD` (y
+  opcionales `ADMIN_NAME` y `ADMIN_PHONE`, por defecto `0000000000`), solo si ese email no existe.
+  Después no se toca: la contraseña que se cambie desde la app no vuelve a la de la variable. La
+  contraseña va solo en la variable, nunca en un archivo del repo.
 - No imprime el SQL en el log.
 - Toma la IP del cliente y el https de los headers `X-Forwarded-*` del proxy, si el proxy está en
   una IP privada. Si no, el límite de intentos ve a todos con la IP del proxy.
