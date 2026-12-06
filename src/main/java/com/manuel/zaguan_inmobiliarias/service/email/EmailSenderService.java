@@ -41,6 +41,10 @@ public class EmailSenderService {
                 helper.setCc(request.cc().toArray(new String[0]));
             }
 
+            if (request.replyTo() != null && !request.replyTo().isBlank()) {
+                helper.setReplyTo(request.replyTo());
+            }
+
             mailSender.send(message);
 
             return EmailResponse.success(logId, request);
