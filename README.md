@@ -80,6 +80,17 @@ valida al arrancar (`ddl-auto=validate`) que las entidades coincidan con las tab
 - Una base que ya tenía las tablas de cuando las creaba Hibernate se marca como V1 sola
   (`baseline-on-migrate`), sin correr el script.
 
+## Tests
+
+```
+./mvnw test
+```
+
+Necesitan MySQL y MinIO levantados (los del `docker-compose.yml`). El de integración
+(`CasosDePruebaIntegrationTest`) usa su propia base, `zaguan_test`: la vacía y la arma con las
+migraciones en cada corrida, así que también falla si una entidad cambió sin su script de Flyway.
+En GitHub corren solos en cada push y pull request (`.github/workflows/tests.yml`).
+
 ## Datos de prueba
 
 `DataSeeder` carga dos cosas: los datos fijos (usuarios para el login, todos con
