@@ -36,6 +36,12 @@ build/
 ### Secretos (docker run --env-file .env) ###
 .env
 .env.*
+# La plantilla sin valores reales si va al repo
+!.env.example
 
 ### Storage ###
 uploads/
+
+### Documentos locales (informe, guia de estudio) ###
+*.docx
+Claude outputs/

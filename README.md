@@ -68,6 +68,7 @@ docker run -p 8080:8080 --env-file .env zaguan-api
 ```
 
 El `.env` tiene las variables de arriba, una por línea (`DB_HOST=...`), y está en el `.gitignore`.
+Se arma copiando `.env.example`, que tiene todas las variables y los defaults de las opcionales.
 
 ## Esquema de la base (Flyway)
 
