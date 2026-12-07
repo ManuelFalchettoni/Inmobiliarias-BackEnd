@@ -594,6 +594,105 @@ class CasosDePruebaIntegrationTest {
                 .content(registerJson("Codigo Nuevo", "codigonuevo@zaguan.com", "2346466665", fresh)), 201);
     }
 
+    // ---------------------------------------------------------------- alta de inmobiliarias desde la web
+
+    //El mail a Zaguan sale por el SMTP del docker-compose (Mailpit) y el link se lee de su API
+    @Test @Order(20)
+    void altaDesdeLaWebEsperaLaVerificacionYSeApruebaDesdeElMail() throws Exception {
+        String company = "Alta Web " + suffix();
+        send(post("/api/agency-signup-requests").contentType(MediaType.APPLICATION_JSON)
+                .content(signupJson(company, "30-70000222-1", "AltaWeb@Inmo.com", "2346477771", "Calle Alta 101")), 204);
+
+        Agency pending = agencyRepository.findByCompanyName(company).orElseThrow();
+        assertEquals(AgencyStatus.PENDING, pending.getStatus());
+        assertTrue(pending.isAwaitingSignupApproval());
+
+        //El email se guarda en minusculas; la contraseña esta bien pero todavia no puede entrar
+        MvcResult blocked = send(login("altaweb@inmo.com"), 403);
+        assertEquals("Your agency is pending verification", JsonPath.read(body(blocked), "$.message"));
+
+        //Los mismos datos otra vez: 409, no se duplica
+        send(post("/api/agency-signup-requests").contentType(MediaType.APPLICATION_JSON)
+                .content(signupJson(company, "30-70000222-1", "altaweb@inmo.com", "2346477771", "Calle Alta 101")), 409);
+
+        String token = reviewTokenFromMail(company);
+
+        //Abrir el link solo muestra los datos: no aprueba nada
+        MvcResult page = send(get("/api/agency-signup-requests/review").param("token", token), 200);
+        assertTrue(body(page).contains(company));
+        assertTrue(agencyRepository.findByCompanyName(company).orElseThrow().isAwaitingSignupApproval());
+
+        send(post("/api/agency-signup-requests/approve").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .param("token", token), 200);
+
+        Agency approved = agencyRepository.findByCompanyName(company).orElseThrow();
+        assertEquals(AgencyStatus.VERIFY, approved.getStatus());
+        assertFalse(approved.isAwaitingSignupApproval());
+        MvcResult ok = send(login("altaweb@inmo.com"), 200);
+        assertEquals("AGENCY", JsonPath.read(body(ok), "$.rol"));
+
+        //El link sirve una sola vez
+        send(post("/api/agency-signup-requests/approve").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .param("token", token), 404);
+        send(get("/api/agency-signup-requests/review").param("token", token), 404);
+    }
+
+    @Test @Order(21)
+    void rechazarUnAltaBorraLaInmobiliariaYSuUsuario() throws Exception {
+        String company = "Rechazo Web " + suffix();
+        send(post("/api/agency-signup-requests").contentType(MediaType.APPLICATION_JSON)
+                .content(signupJson(company, "30-70000333-4", "rechazo@inmo.com", "2346477772", "Calle Rechazo 202")), 204);
+        String token = reviewTokenFromMail(company);
+
+        //Un token inventado no hace nada
+        send(post("/api/agency-signup-requests/deny").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .param("token", "inventado"), 404);
+
+        send(post("/api/agency-signup-requests/deny").contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .param("token", token), 200);
+
+        assertTrue(agencyRepository.findByCompanyName(company).isEmpty());
+        assertFalse(userRepository.existsByEmail("rechazo@inmo.com"));
+        send(login("rechazo@inmo.com"), 401);
+
+        //Los datos quedan libres para darse de alta de nuevo
+        send(post("/api/agency-signup-requests").contentType(MediaType.APPLICATION_JSON)
+                .content(signupJson(company, "30-70000333-4", "rechazo@inmo.com", "2346477772", "Calle Rechazo 202")), 204);
+    }
+
+    private String signupJson(String company, String cuit, String email, String phone, String address) {
+        return "{\"contactName\":\"Contacto Web\",\"companyName\":\"" + company + "\",\"publicName\":\"" + company
+                + "\",\"cuit\":\"" + cuit + "\",\"email\":\"" + email + "\",\"password\":\"clave12345\","
+                + "\"phoneNumber\":\"" + phone + "\",\"address\":\"" + address + "\"}";
+    }
+
+    private MockHttpServletRequestBuilder login(String email) {
+        return post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\",\"password\":\"clave12345\"}");
+    }
+
+    //Mailpit guarda los mails de corridas anteriores: el nombre lleva un sufijo al azar
+    private String suffix() {
+        return Integer.toString(new Random().nextInt(0x100000), 36).toUpperCase();
+    }
+
+    private String reviewTokenFromMail(String company) throws Exception {
+        String query = java.net.URLEncoder.encode("to:zaguaninmobiliarias@gmail.com subject:\"" + company + "\"",
+                StandardCharsets.UTF_8);
+        String search = http.send(HttpRequest.newBuilder(URI.create("http://localhost:8025/api/v1/search?query=" + query))
+                .GET().build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).body();
+        List<String> ids = JsonPath.read(search, "$.messages[*].ID");
+        assertEquals(1, ids.size(), () -> "Mails encontrados: " + search);
+
+        String message = http.send(HttpRequest.newBuilder(URI.create("http://localhost:8025/api/v1/message/" + ids.get(0)))
+                .GET().build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).body();
+        String html = JsonPath.read(message, "$.HTML");
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("/api/agency-signup-requests/review\\?token=([A-Za-z0-9_-]+)").matcher(html);
+        assertTrue(m.find(), () -> "El mail no trae el link: " + html);
+        return m.group(1);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private String registerJson(String name, String email, String phone, String agencyCode) {

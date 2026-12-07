@@ -1,5 +1,6 @@
 package com.manuel.zaguan_inmobiliarias.service.auth.password;
 
+import com.manuel.zaguan_inmobiliarias.util.SecureTokens;
 import com.manuel.zaguan_inmobiliarias.dto.request.auth.password.PasswordResetRequest;
 import com.manuel.zaguan_inmobiliarias.entity.auth.PasswordResetToken;
 import com.manuel.zaguan_inmobiliarias.entity.user.User;
@@ -25,7 +26,7 @@ public class PasswordResetService {
     public void resetPassword(PasswordResetRequest request) {
         LocalDateTime now = LocalDateTime.now();
         PasswordResetToken token = jpaPasswordResetTokenRepository
-                .findByTokenHash(PasswordResetTokens.hash(request.token()))
+                .findByTokenHash(SecureTokens.hash(request.token()))
                 .filter(t -> t.getUsedAt() == null && t.getExpiresAt().isAfter(now))
                 .orElseThrow(InvalidPasswordResetTokenException::new);
 

@@ -20,7 +20,7 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 `FRONTEND_URL`, `PASSWORD_RESET_EXPIRATION_MINUTES`, `SEED_ENABLED`, `SEED_PROPERTIES`,
 `SEED_PEOPLE`, `SEED_PHOTOS_PER_PROPERTY`, `COOKIE_SECURE`, `COOKIE_SAME_SITE`,
 `MINIO_PUBLIC_URL`, `RATE_LIMIT_LOGIN`, `RATE_LIMIT_PASSWORD_FORGOT`, `RATE_LIMIT_REGISTER`,
-`RATE_LIMIT_AGENCY_SIGNUP`, `AGENCY_SIGNUP_NOTIFY_TO`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`,
+`RATE_LIMIT_AGENCY_SIGNUP`, `AGENCY_SIGNUP_NOTIFY_TO`, `BACKEND_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`,
 `ADMIN_PHONE`.
 
 - `JWT_SECRET`: mínimo 32 caracteres (256 bits); con menos, la app no arranca.
@@ -32,18 +32,19 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 - `RATE_LIMIT_*`: intentos por IP en el login (10 cada 5 min), "olvidé mi contraseña" (5 cada
   15 min), el registro (10 por hora) y las solicitudes de cuenta (3 por hora, cuentan solo las
   que mandaron el mail). Pasado el límite, 429 con `Retry-After`.
-- `AGENCY_SIGNUP_NOTIFY_TO`: a dónde llegan las solicitudes de cuenta de inmobiliarias nuevas
-  (`POST /api/agency-signup-requests`, sin login). Por defecto `zaguaninmobiliarias@gmail.com`.
-  El mail trae los datos para darla de alta y `Reply-To` de la inmobiliaria, para contestarle
-  directo. La solicitud no se guarda: si el mail no sale, responde 503.
+- `AGENCY_SIGNUP_NOTIFY_TO`: a dónde llega el mail para verificar cada inmobiliaria que se da de
+  alta sola (ver [Alta de inmobiliarias desde la web](#alta-de-inmobiliarias-desde-la-web)). Por
+  defecto `zaguaninmobiliarias@gmail.com`.
+- `BACKEND_URL`: la dirección pública de esta API. El link de ese mail apunta a
+  `{BACKEND_URL}/api/agency-signup-requests/review`. En local, `http://localhost:8080`.
 
 ## Producción
 
 Se arranca con `SPRING_PROFILES_ACTIVE=prod` (`application-prod.properties`). Ahí no hay
 defaults para secretos ni direcciones: si falta una variable, la app no levanta. Hacen falta
 `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `MINIO_URL`, `MINIO_USER`, `MINIO_PASSWORD`,
-`CORS_ORIGINS`, `JWT_SECRET`, `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM` y
-`FRONTEND_URL` (`DB_PORT` y `MAIL_PORT` tienen default: 3306 y 587).
+`CORS_ORIGINS`, `JWT_SECRET`, `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`,
+`FRONTEND_URL` y `BACKEND_URL` (`DB_PORT` y `MAIL_PORT` tienen default: 3306 y 587).
 
 - La cookie del login va siempre con `Secure`, así que la API tiene que estar detrás de https.
 - Front y API en el mismo dominio (`app.x.com` y `api.x.com`): alcanza con el default,
@@ -190,15 +191,17 @@ Enums:
 
 ### 1. Alta de una inmobiliaria y sus agentes
 
-Los pasos 1 a 3 los hace un admin; el 4 y el 5, el usuario de la inmobiliaria.
+La inmobiliaria se da de alta sola (pasos 1 y 2); el 3 y el 4 los hace su usuario.
 
-1. `POST /api/agencies` con `status: "PENDING"`.
-2. `PUT /api/agencies/{id}` con `status: "VERIFY"` una vez revisados los datos.
-3. `POST /api/users` con `rol: "AGENCY"` y el `agencyId`: el usuario de la inmobiliaria.
-4. La inmobiliaria le pasa a cada agente su código de registro (`registrationCode`, sale en
+1. `POST /api/agency-signup-requests` desde el formulario de la web: crea la inmobiliaria
+   (`PENDING`) y su usuario `AGENCY`.
+2. A Zaguan le llega un mail con un link; desde ahí la aprueba (`VERIFY`, ya puede entrar) o la
+   rechaza. O, sin pasar por la web, un admin la crea con `POST /api/agencies` y el usuario con
+   `POST /api/users` (`rol: "AGENCY"`).
+3. La inmobiliaria le pasa a cada agente su código de registro (`registrationCode`, sale en
    `GET /api/agencies/{id}`) y el agente se registra solo con `POST /api/auth/register`. O lo
    crea directo con `POST /api/users` y `rol: "AGENT"`.
-5. `GET /api/users` para ver el equipo: sale solo el de su inmobiliaria.
+4. `GET /api/users` para ver el equipo: sale solo el de su inmobiliaria.
 
 ### 2. Publicar una propiedad
 
@@ -920,6 +923,40 @@ Las reglas de los demás campos son las mismas que en `POST /api/users`. Devuelv
 |---|---|
 | 201 | 400 validación · 400 `"Invalid agency code"` · 409 email o teléfono repetidos |
 
+## Alta de inmobiliarias desde la web
+
+`POST /api/agency-signup-requests`, sin login. Crea la inmobiliaria con `status: "PENDING"` y su
+usuario `AGENCY` (nombre `contactName`, y el `email`, `phoneNumber` y `password` del body). Ese
+usuario no puede entrar hasta que Zaguan la apruebe: el login le responde 403.
+
+```json
+{ "contactName": "Ana Pérez", "companyName": "Casa Sur SRL", "publicName": "Casa Sur",
+  "cuit": "30-71234567-8", "email": "hola@casasur.com", "password": "unaClave123",
+  "phoneNumber": "3415551234", "address": "San Martín 123, Rosario",
+  "webURL": "https://casasur.com", "message": "Somos 4 agentes" }
+```
+
+Mismas reglas que `POST /api/agencies` y `POST /api/auth/register`; `webURL` y `message` son
+opcionales. El email se guarda en minúsculas.
+
+A `AGENCY_SIGNUP_NOTIFY_TO` le llega un mail (plantilla `AGENCY_SIGNUP_REVIEW`) con los datos,
+`Reply-To` de la inmobiliaria y un link a `{BACKEND_URL}/api/agency-signup-requests/review?token=...`.
+Esa página (HTML, sin login: el token es la credencial) muestra los datos y dos botones:
+
+- **Aprobar** (`POST /approve`): pasa a `VERIFY` y ya puede entrar.
+- **Rechazar** (`POST /deny`): borra la inmobiliaria y su usuario, así el CUIT y los demás datos
+  quedan libres.
+
+En los dos casos le llega un mail a la inmobiliaria (`AGENCY_SIGNUP_APPROVED` / `_DENIED`). El
+link sirve una sola vez; después la página dice que es inválido (404). Abrir el link no decide
+nada: un antivirus que siga los links del mail no la aprueba.
+
+El mail a Zaguan sale en el mismo request: si no sale, no se guarda nada y responde 503.
+
+| OK | Errores |
+|---|---|
+| 204 | 400 validación · 409 dato único repetido (de otra inmobiliaria o usuario) · 429 más de 3 altas por hora desde la misma IP · 503 no salió el mail |
+
 ## Login
 
 `POST /api/auth/login`
@@ -944,7 +981,7 @@ revelar qué emails están registrados.
 
 | OK | Errores |
 |---|---|
-| 200 | 400 validación · 401 `"Invalid email or password"` |
+| 200 | 400 validación · 401 `"Invalid email or password"` · 403 `"Your agency is pending verification"` (contraseña correcta, pero Zaguan todavía no aprobó su alta) |
 
 ## Logout
 

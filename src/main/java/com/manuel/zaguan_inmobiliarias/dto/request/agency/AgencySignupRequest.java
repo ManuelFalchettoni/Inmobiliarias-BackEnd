@@ -4,9 +4,9 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-//Lo que manda una inmobiliaria que quiere una cuenta. No crea nada: llega por mail a Zaguan, que
-//la da de alta a mano. Los campos y largos son los mismos que AgencyRequest, asi lo que llega
-//ya sirve para crearla tal cual
+//Lo que manda una inmobiliaria que quiere una cuenta. Crea la inmobiliaria (PENDING) y su usuario
+//AGENCY (contactName, email, phoneNumber y password), que puede entrar recien cuando Zaguan la
+//aprueba desde el link del mail. Los largos son los mismos que AgencyRequest y AuthUserRequest
 public record AgencySignupRequest(
         @NotBlank
         @Size(min = 3, max = 60, message = "Contact name must be between 3 and 60 characters.")
@@ -28,6 +28,11 @@ public record AgencySignupRequest(
         @Email
         @Size(min = 3, max = 100, message = "Email must be between 3 and 100 characters.")
         String email,
+
+        //Del usuario AGENCY, que entra con email y esta contraseña
+        @NotBlank
+        @Size(min = 8, max = 20, message = "Password must be between 8 and 20 characters.")
+        String password,
 
         @NotBlank
         @Size(min = 8, max = 15, message = "Phone number must be between 8 and 15 characters.")

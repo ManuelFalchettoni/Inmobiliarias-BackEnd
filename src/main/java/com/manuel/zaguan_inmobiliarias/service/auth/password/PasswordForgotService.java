@@ -1,5 +1,6 @@
 package com.manuel.zaguan_inmobiliarias.service.auth.password;
 
+import com.manuel.zaguan_inmobiliarias.util.SecureTokens;
 import com.manuel.zaguan_inmobiliarias.dto.request.email.EmailRequest;
 import com.manuel.zaguan_inmobiliarias.entity.auth.PasswordResetToken;
 import com.manuel.zaguan_inmobiliarias.entity.emailtemplate.EmailTemplate;
@@ -79,10 +80,10 @@ public class PasswordForgotService {
         //Solo vale el ultimo link que se mando
         jpaPasswordResetTokenRepository.invalidateAllForUser(userId, now);
 
-        String token = PasswordResetTokens.generate();
+        String token = SecureTokens.generate();
         PasswordResetToken resetToken = new PasswordResetToken();
         resetToken.setUserId(userId);
-        resetToken.setTokenHash(PasswordResetTokens.hash(token));
+        resetToken.setTokenHash(SecureTokens.hash(token));
         resetToken.setExpiresAt(now.plusMinutes(expirationMinutes));
         jpaPasswordResetTokenRepository.save(resetToken);
 

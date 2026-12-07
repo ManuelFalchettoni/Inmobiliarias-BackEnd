@@ -72,6 +72,12 @@ public class Agency {
     @Column(nullable = false, unique = true, length = AgencyRegistrationCodes.LENGTH)
     private String registrationCode;
 
+    //Hash del token del link que le llega a Zaguan para aprobar el alta que hizo la inmobiliaria
+    //desde la web (AgencySignupService). Mientras no sea null, sus usuarios no pueden entrar.
+    //Las que crea el admin nacen con null
+    @Column(unique = true, length = 64)
+    private String signupTokenHash;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -79,6 +85,10 @@ public class Agency {
     @UpdateTimestamp
     @Column(nullable = false)
     private LocalDateTime updatedAt;
+
+    public boolean isAwaitingSignupApproval() {
+        return signupTokenHash != null;
+    }
 
     //Toda inmobiliaria nueva sale con codigo, venga del alta, del seed o de un test
     @PrePersist

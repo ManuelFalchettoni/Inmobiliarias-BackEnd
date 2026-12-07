@@ -6,6 +6,7 @@ import com.manuel.zaguan_inmobiliarias.exception.auth.ForbiddenActionException;
 import com.manuel.zaguan_inmobiliarias.exception.auth.InvalidCredentialsException;
 import com.manuel.zaguan_inmobiliarias.exception.auth.InvalidPasswordResetTokenException;
 import com.manuel.zaguan_inmobiliarias.exception.agency.AgencyNotFoundException;
+import com.manuel.zaguan_inmobiliarias.exception.agency.AgencyPendingVerificationException;
 import com.manuel.zaguan_inmobiliarias.exception.agency.AgencySignupNotSentException;
 import com.manuel.zaguan_inmobiliarias.exception.agency.InvalidAgencyCodeException;
 import com.manuel.zaguan_inmobiliarias.exception.contractparty.ContractPartyNotFoundException;
@@ -165,6 +166,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AgencySignupNotSentException.class)
     public ResponseEntity<ApiErrorResponse> handleAgencySignupNotSent(AgencySignupNotSentException e, HttpServletRequest request){
         return build(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), request);
+    }
+
+    @ExceptionHandler(AgencyPendingVerificationException.class)
+    public ResponseEntity<ApiErrorResponse> handleAgencyPendingVerification(AgencyPendingVerificationException e, HttpServletRequest request){
+        return build(HttpStatus.FORBIDDEN, e.getMessage(), request);
     }
 
     @ExceptionHandler(InvalidAgencyCodeException.class)

@@ -33,6 +33,9 @@ public interface JpaAgencyRepository extends JpaRepository<Agency, Long>, JpaSpe
 
     boolean existsByRegistrationCode(@NonNull String registrationCode);
 
+    //El alta desde la web que espera la aprobacion de Zaguan (AgencySignupReviewService)
+    Optional<Agency> findBySignupTokenHash(@NonNull String signupTokenHash);
+
     boolean existsByCuit(@NonNull String cuit);
 
     boolean existsByCompanyName(@NonNull String companyName);

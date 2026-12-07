@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -19,6 +20,8 @@ public interface JpaUserRepository extends JpaRepository<User, Long> {
     Page<User> findAllByActive(Boolean active, Pageable pageable);
 
     Page<User> findAllByAgencyIdAndActive(Long agencyId, Boolean active, Pageable pageable);
+
+    List<User> findAllByAgencyId(@NonNull Long agencyId);
 
     boolean existsByIdAndActiveTrue(@NonNull Long id);
 

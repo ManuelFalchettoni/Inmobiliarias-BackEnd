@@ -21,6 +21,15 @@ public class AgencyCreatorService {
     //DataIntegrityViolationException, para dos altas simultaneas con el mismo dato
     @Transactional
     public AgencyResponse create(AgencyRequest agencyRequest){
+        assertAvailable(agencyRequest);
+
+        Agency agency = agencyMapper.toEntity(agencyRequest);
+
+        return agencyMapper.toResponse(jpaAgencyRepository.save(agency));
+    }
+
+    //409 con el primer campo unico que ya usa otra inmobiliaria. Tambien lo usa el alta desde la web
+    public void assertAvailable(AgencyRequest agencyRequest) {
         if (jpaAgencyRepository.existsByCuit(agencyRequest.getCuit())) {
             throw new AgencyAlreadyExistsException("Cuit already registered: " + agencyRequest.getCuit());
         }
@@ -37,10 +46,6 @@ public class AgencyCreatorService {
         if (jpaAgencyRepository.existsByAddress(agencyRequest.getAddress())) {
             throw new AgencyAlreadyExistsException("Address already registered: " + agencyRequest.getAddress());
         }
-
-        Agency agency = agencyMapper.toEntity(agencyRequest);
-
-        return agencyMapper.toResponse(jpaAgencyRepository.save(agency));
     }
 
 

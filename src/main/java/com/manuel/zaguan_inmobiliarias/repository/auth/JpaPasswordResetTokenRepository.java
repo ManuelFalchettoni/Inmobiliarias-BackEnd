@@ -22,4 +22,7 @@ public interface JpaPasswordResetTokenRepository extends JpaRepository<PasswordR
     @Modifying
     @Query("UPDATE PasswordResetToken t SET t.usedAt = :now WHERE t.userId = :userId AND t.usedAt IS NULL")
     void invalidateAllForUser(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+
+    //Al borrar un usuario (un alta de inmobiliaria rechazada)
+    void deleteAllByUserId(Long userId);
 }

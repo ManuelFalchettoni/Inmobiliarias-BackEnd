@@ -63,8 +63,11 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/error").permitAll()
                         //El health check lo consulta la plataforma, sin login. Solo dice UP o DOWN
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                        //El formulario "quiero una cuenta": lo manda una inmobiliaria que todavia no tiene usuario
-                        .requestMatchers(HttpMethod.POST, "/api/agency-signup-requests").permitAll()
+                        //El alta de una inmobiliaria desde la web (todavia no tiene usuario) y las paginas del
+                        //link que le llega a Zaguan para verificarla: ahi la credencial es el token del link
+                        .requestMatchers(HttpMethod.POST, "/api/agency-signup-requests",
+                                "/api/agency-signup-requests/approve", "/api/agency-signup-requests/deny").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/agency-signup-requests/review").permitAll()
                         //Dar de alta, de baja, restaurar o listar inmobiliarias: solo el admin
                         .requestMatchers(HttpMethod.GET, "/api/agencies").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/agencies").hasRole("ADMIN")

@@ -36,10 +36,14 @@ public class EmailTemplateInitializer implements CommandLineRunner {
 
     //Le llega a Zaguan, no a la inmobiliaria. Los valores los escribio alguien sin cuenta:
     //resolveHtml los escapa, y en el asunto van sin saltos de linea
-    private static final String AGENCY_SIGNUP_REQUEST_SUBJECT = "Nueva solicitud de cuenta: {{companyName}}";
+    //El link lleva a una pagina con los botones Aprobar y Rechazar: abrirlo no aprueba nada, asi un
+    //antivirus o una vista previa que siga los links del mail no la da de alta sola
+    private static final String AGENCY_SIGNUP_REVIEW_SUBJECT = "Nueva inmobiliaria para verificar: {{companyName}}";
 
-    private static final String AGENCY_SIGNUP_REQUEST_BODY = """
-            <p>Una inmobiliaria pidió una cuenta en Zaguan. Respondiendo este mail le escribís a {{email}}.</p>
+    private static final String AGENCY_SIGNUP_REVIEW_BODY = """
+            <p>Una inmobiliaria se dio de alta en Zaguan y espera que la verifiques. Hasta entonces no puede entrar.</p>
+            <p><a href="{{reviewLink}}">Revisar y aprobar o rechazar</a></p>
+            <p>Respondiendo este mail le escribís a {{email}}.</p>
             <table cellpadding="4">
               <tr><td><strong>Contacto</strong></td><td>{{contactName}}</td></tr>
               <tr><td><strong>Razón social</strong></td><td>{{companyName}}</td></tr>
@@ -54,13 +58,32 @@ public class EmailTemplateInitializer implements CommandLineRunner {
             <p style="white-space: pre-line">{{message}}</p>
             """;
 
+    //Estas dos le llegan a la inmobiliaria cuando Zaguan decide
+    private static final String AGENCY_SIGNUP_APPROVED_SUBJECT = "Tu cuenta en Zaguan está aprobada";
+
+    private static final String AGENCY_SIGNUP_APPROVED_BODY = """
+            <p>Hola {{contactName}},</p>
+            <p>Verificamos los datos de <strong>{{publicName}}</strong> y tu cuenta ya está activa.</p>
+            <p>Entrá con {{email}} y la contraseña que elegiste: <a href="{{loginLink}}">{{loginLink}}</a></p>
+            """;
+
+    private static final String AGENCY_SIGNUP_DENIED_SUBJECT = "Tu solicitud de cuenta en Zaguan";
+
+    private static final String AGENCY_SIGNUP_DENIED_BODY = """
+            <p>Hola {{contactName}},</p>
+            <p>No pudimos aprobar la cuenta de <strong>{{publicName}}</strong>. Si creés que es un error,
+            respondé este mail y lo revisamos.</p>
+            """;
+
     private final JpaEmailTemplateRepository jpaEmailTemplateRepository;
 
     @Override
     public void run(String... args) {
         createIfMissing(EmailTemplateKeysEnum.CRM_ALERT_REMINDER, CRM_ALERT_REMINDER_SUBJECT, CRM_ALERT_REMINDER_BODY);
         createIfMissing(EmailTemplateKeysEnum.PASSWORD_RESET, PASSWORD_RESET_SUBJECT, PASSWORD_RESET_BODY);
-        createIfMissing(EmailTemplateKeysEnum.AGENCY_SIGNUP_REQUEST, AGENCY_SIGNUP_REQUEST_SUBJECT, AGENCY_SIGNUP_REQUEST_BODY);
+        createIfMissing(EmailTemplateKeysEnum.AGENCY_SIGNUP_REVIEW, AGENCY_SIGNUP_REVIEW_SUBJECT, AGENCY_SIGNUP_REVIEW_BODY);
+        createIfMissing(EmailTemplateKeysEnum.AGENCY_SIGNUP_APPROVED, AGENCY_SIGNUP_APPROVED_SUBJECT, AGENCY_SIGNUP_APPROVED_BODY);
+        createIfMissing(EmailTemplateKeysEnum.AGENCY_SIGNUP_DENIED, AGENCY_SIGNUP_DENIED_SUBJECT, AGENCY_SIGNUP_DENIED_BODY);
     }
 
     private void createIfMissing(EmailTemplateKeysEnum key, String subject, String body) {
