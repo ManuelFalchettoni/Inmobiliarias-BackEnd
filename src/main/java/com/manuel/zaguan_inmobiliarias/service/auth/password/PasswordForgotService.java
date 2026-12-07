@@ -1,7 +1,6 @@
 package com.manuel.zaguan_inmobiliarias.service.auth.password;
 
 import com.manuel.zaguan_inmobiliarias.dto.request.email.EmailRequest;
-import com.manuel.zaguan_inmobiliarias.dto.response.email.EmailResponse;
 import com.manuel.zaguan_inmobiliarias.entity.auth.PasswordResetToken;
 import com.manuel.zaguan_inmobiliarias.entity.emailtemplate.EmailTemplate;
 import com.manuel.zaguan_inmobiliarias.entity.user.User;
@@ -9,10 +8,10 @@ import com.manuel.zaguan_inmobiliarias.enums.emailtemplate.EmailTemplateKeysEnum
 import com.manuel.zaguan_inmobiliarias.repository.auth.JpaPasswordResetTokenRepository;
 import com.manuel.zaguan_inmobiliarias.repository.emailtemplate.JpaEmailTemplateRepository;
 import com.manuel.zaguan_inmobiliarias.repository.user.JpaUserRepository;
-import com.manuel.zaguan_inmobiliarias.service.email.EmailSenderService;
 import com.manuel.zaguan_inmobiliarias.service.email.EmailVariableResolverService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -31,12 +30,10 @@ public class PasswordForgotService {
 
     //Pedidos seguidos dentro de este lapso no mandan otro mail
     private static final int RESEND_COOLDOWN_SECONDS = 60;
-    private static final String STATUS_SENT = "SENT";
-
     private final JpaUserRepository jpaUserRepository;
     private final JpaPasswordResetTokenRepository jpaPasswordResetTokenRepository;
     private final JpaEmailTemplateRepository jpaEmailTemplateRepository;
-    private final EmailSenderService emailSenderService;
+    private final ApplicationEventPublisher eventPublisher;
     private final EmailVariableResolverService emailVariableResolverService;
     private final String frontendUrl;
     private final int expirationMinutes;
@@ -44,14 +41,14 @@ public class PasswordForgotService {
     public PasswordForgotService(JpaUserRepository jpaUserRepository,
                                  JpaPasswordResetTokenRepository jpaPasswordResetTokenRepository,
                                  JpaEmailTemplateRepository jpaEmailTemplateRepository,
-                                 EmailSenderService emailSenderService,
+                                 ApplicationEventPublisher eventPublisher,
                                  EmailVariableResolverService emailVariableResolverService,
                                  @Value("${app.frontend-url}") String frontendUrl,
                                  @Value("${app.password-reset.expiration-minutes}") int expirationMinutes) {
         this.jpaUserRepository = jpaUserRepository;
         this.jpaPasswordResetTokenRepository = jpaPasswordResetTokenRepository;
         this.jpaEmailTemplateRepository = jpaEmailTemplateRepository;
-        this.emailSenderService = emailSenderService;
+        this.eventPublisher = eventPublisher;
         this.emailVariableResolverService = emailVariableResolverService;
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
         this.expirationMinutes = expirationMinutes;
@@ -94,17 +91,14 @@ public class PasswordForgotService {
                 "resetLink", buildLink(token),
                 "expirationMinutes", String.valueOf(expirationMinutes));
 
-        EmailResponse response = emailSenderService.sendEmail(new EmailRequest(
+        //El mail sale en otro hilo despues del commit (ver PasswordResetMailSender), para que el
+        //tiempo de respuesta no revele si el email existe
+        eventPublisher.publishEvent(new PasswordResetMailRequestedEvent(resetToken.getId(), new EmailRequest(
                 user.get().getEmail(),
                 null,
                 emailVariableResolverService.resolve(template.get().getSubject(), variables),
                 emailVariableResolverService.resolveHtml(template.get().getBody(), variables),
-                true));
-
-        //Si el mail no salio, el link no le llega a nadie: se borra para que pueda pedir otro ya
-        if (!STATUS_SENT.equals(response.status())) {
-            jpaPasswordResetTokenRepository.delete(resetToken);
-        }
+                true)));
     }
 
     private String buildLink(String token) {
