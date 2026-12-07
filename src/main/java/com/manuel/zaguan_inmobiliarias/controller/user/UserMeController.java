@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 //La cuenta del que esta logueado: el usuario sale del token, no de la URL.
-//Lo puede usar cualquiera logueado, tambien un USER que todavia no es de ninguna inmobiliaria
+//Lo puede usar cualquiera logueado, tambien un ADMIN, que no es de ninguna inmobiliaria
 @RestController
 @RequestMapping("/api/users/me")
 @AllArgsConstructor

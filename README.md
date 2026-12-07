@@ -195,8 +195,9 @@ Los pasos 1 a 3 los hace un admin; el 4 y el 5, el usuario de la inmobiliaria.
 1. `POST /api/agencies` con `status: "PENDING"`.
 2. `PUT /api/agencies/{id}` con `status: "VERIFY"` una vez revisados los datos.
 3. `POST /api/users` con `rol: "AGENCY"` y el `agencyId`: el usuario de la inmobiliaria.
-4. Cada agente se registra solo (`POST /api/auth/register`) y la inmobiliaria lo suma con
-   `POST /api/users/join-agency`. O lo crea directo con `POST /api/users` y `rol: "AGENT"`.
+4. La inmobiliaria le pasa a cada agente su código de registro (`registrationCode`, sale en
+   `GET /api/agencies/{id}`) y el agente se registra solo con `POST /api/auth/register`. O lo
+   crea directo con `POST /api/users` y `rol: "AGENT"`.
 5. `GET /api/users` para ver el equipo: sale solo el de su inmobiliaria.
 
 ### 2. Publicar una propiedad
@@ -256,7 +257,9 @@ token en la cookie `token`; el front la manda sola en cada request si llama con
 |---|---|
 | `ADMIN` | todo, de todas las inmobiliarias |
 | `AGENCY`, `AGENT` | solo lo de su inmobiliaria |
-| `USER` | solo su cuenta (`/api/users/me`): es el que se registra solo y todavía no es de ninguna inmobiliaria; el resto da 403 |
+
+No hay usuarios sin inmobiliaria: todos menos `ADMIN` tienen `agencyId`, y la base rechaza
+guardar uno que no lo tenga.
 
 La inmobiliaria sale del usuario logueado, no del request:
 
@@ -276,8 +279,8 @@ La inmobiliaria sale del usuario logueado, no del request:
   listarlos y verlos; el resto le da 403. Su propia cuenta la maneja por `/api/users/me`.
   Nadie se da de baja a sí mismo: 403.
 - **Usuarios `ADMIN`.** Solo los crea otro admin; si lo intenta otro rol, 403.
-- **Sumar a alguien registrado.** `POST /api/users/join-agency` es de `ADMIN` y `AGENCY`; un
-  `AGENT` recibe 403.
+- **Código de registro.** Lo ven todos los usuarios de la inmobiliaria; cambiarlo
+  (`PATCH /api/agencies/{id}/registration-code`) es de `ADMIN` y `AGENCY`, un `AGENT` recibe 403.
 
 Contratos, dueños, partes de contratos y leads no tienen `agencyId` propio: toman el de su
 propiedad.
@@ -734,6 +737,7 @@ hay que restaurar la que está.
   "address": "Córdoba 1234",
   "webURL": "https://zaguan.com",
   "socials": "@zaguan",
+  "registrationCode": "K7QM4XPA",
   "active": true,
   "status": "PENDING",
   "iconUrl": "http://localhost:9000/photos/3f2a9c1e-7b4d-4e8a-9f61-2c5d8b0a1e47.png",
@@ -743,6 +747,16 @@ hay que restaurar la que está.
 ```
 
 `iconUrl` viene `null` si no tiene logo.
+
+`registrationCode` es el código que pide `POST /api/auth/register`. Se genera solo al crear la
+inmobiliaria (8 caracteres) y no se manda en el `POST` ni en el `PUT`.
+
+### Código de registro
+
+`PATCH /api/agencies/{id}/registration-code`, sin body, genera uno nuevo por si se filtró: el
+anterior deja de servir y las cuentas ya creadas no se tocan. Responde la inmobiliaria con el
+código nuevo. Lo puede cambiar el admin o la inmobiliaria, solo el suyo (403 un `AGENT`, 404 otra
+inmobiliaria).
 
 ### Logo
 
@@ -787,7 +801,6 @@ El 409 dice cuál es el campo repetido, dirección incluida
 | `PATCH /api/users/{id}/password` | cambiar la contraseña |
 | `DELETE /api/users/{id}` | dar de baja |
 | `PATCH /api/users/{id}/restore` | restaurar |
-| `POST /api/users/join-agency` | sumar a la inmobiliaria a alguien registrado |
 | `GET /api/users/me` | la cuenta propia |
 | `PUT /api/users/me` | editar la cuenta propia |
 | `PATCH /api/users/me/password` | cambiar la contraseña propia |
@@ -808,8 +821,8 @@ Nadie se puede dar de baja a sí mismo: el `DELETE` sobre el propio id da 403.
 ### Request
 
 `POST` y `PUT` no llevan el mismo body: el `PUT` solo pisa nombre, email, teléfono, CUIT y
-matrícula, y mandar `password`, `rol` o `agencyId` da 400. El rol y la inmobiliaria solo
-cambian con `join-agency`. `DELETE` y `PATCH /restore` no llevan body.
+matrícula, y mandar `password`, `rol` o `agencyId` da 400. El rol y la inmobiliaria no
+cambian. `DELETE` y `PATCH /restore` no llevan body.
 
 ```json
 {
@@ -817,7 +830,7 @@ cambian con `join-agency`. `DELETE` y `PATCH /restore` no llevan body.
   "email": "manuel@mail.com",
   "password": "unaClave123",
   "phoneNumber": "3415551234",
-  "rol": "USER",
+  "rol": "AGENT",
   "agencyId": 1,
   "cuit": "20301234567",
   "license": "CMCPSI 1234"
@@ -830,7 +843,7 @@ cambian con `join-agency`. `DELETE` y `PATCH /restore` no llevan body.
 | `email` | string | sí | sí | formato email, máx 100, único |
 | `password` | string | sí | **no** | 8 a 20 |
 | `phoneNumber` | string | sí | sí | 8 a 15, único |
-| `rol` | enum `UserRol` | sí | **no** | `USER`, `AGENT`, `AGENCY`, `ADMIN` |
+| `rol` | enum `UserRol` | sí | **no** | `AGENT`, `AGENCY`, `ADMIN` |
 | `agencyId` | number | sí | **no** | existente y activa |
 | `cuit` | string | no | sí | 11 a 13 |
 | `license` | string | no | sí | matrícula, máx 20 |
@@ -856,7 +869,7 @@ Si `currentPassword` no coincide con la guardada, da 400 con
   "email": "manuel@mail.com",
   "active": true,
   "phoneNumber": "3415551234",
-  "rol": "USER",
+  "rol": "AGENT",
   "agencyId": 1,
   "cuit": "20301234567",
   "license": "CMCPSI 1234",
@@ -884,49 +897,28 @@ El 409 dice cuál es el campo repetido (`"Phone number already registered: 34155
 ### Cuenta propia
 
 `/api/users/me` es la cuenta del usuario logueado: sale del token, no de la URL. La puede usar
-cualquier rol, `USER` incluido. `GET`, `PUT` y `PATCH /password` llevan el mismo body y dan los
+cualquier rol, `ADMIN` incluido. `GET`, `PUT` y `PATCH /password` llevan el mismo body y dan los
 mismos códigos que sus versiones con `/{id}`, sin el 404 por inmobiliaria.
-
-### Sumar a la inmobiliaria
-
-`POST /api/users/join-agency` pasa a un usuario registrado, que está como `USER` y sin
-inmobiliaria, a la inmobiliaria con el rol que se le da. El usuario le pasa su email a la
-inmobiliaria; no hay paso de aceptación. El rol nuevo vale desde su siguiente request.
-
-```json
-{ "email": "agente@mail.com", "rol": "AGENT", "agencyId": 1 }
-```
-
-| Campo | Tipo | Obligatorio | Reglas |
-|---|---|---|---|
-| `email` | string | sí | usuario existente y activo |
-| `rol` | enum `UserRol` | sí | `AGENT` o `AGENCY` |
-| `agencyId` | number | solo el admin | existente y activa; `AGENCY` suma siempre a la suya |
-
-Devuelve el usuario actualizado.
-
-| OK | Errores |
-|---|---|
-| 200 | 400 validación · 403 un `AGENT` · 403 `rol` que no es `AGENT` ni `AGENCY` · 404 email o inmobiliaria inexistente · 409 el usuario ya es de una inmobiliaria |
 
 ## Registro
 
 `POST /api/auth/register`
 
-Alta pública de un usuario, aparte de `POST /api/users`: entra con rol `USER` y sin
-inmobiliaria. Ese rol solo puede usar su cuenta (`/api/users/me`) hasta que una inmobiliaria
-lo sume con `join-agency`.
+Alta pública de un agente, aparte de `POST /api/users`. Pide el código de registro de la
+inmobiliaria (`agencyCode`), que solo tiene la gente de la inmobiliaria: la cuenta entra como
+`AGENT` de esa inmobiliaria. Sin un código válido no se crea nada. No se distinguen mayúsculas y
+se ignoran los espacios de los costados. El código de una inmobiliaria dada de baja no sirve.
 
 ```json
-{ "name": "Manuel", "email": "manuel@mail.com", "password": "unaClave123", "phoneNumber": "3415551234" }
+{ "name": "Manuel", "email": "manuel@mail.com", "password": "unaClave123", "phoneNumber": "3415551234", "agencyCode": "K7QM4XPA" }
 ```
 
-Las reglas de los campos son las mismas que en `POST /api/users`. Devuelve el usuario como
+Las reglas de los demás campos son las mismas que en `POST /api/users`. Devuelve el usuario como
 `GET /api/users/{id}`.
 
 | OK | Errores |
 |---|---|
-| 201 | 400 validación · 409 email o teléfono repetidos |
+| 201 | 400 validación · 400 `"Invalid agency code"` · 409 email o teléfono repetidos |
 
 ## Login
 

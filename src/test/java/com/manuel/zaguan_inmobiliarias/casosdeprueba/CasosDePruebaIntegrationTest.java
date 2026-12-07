@@ -39,6 +39,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
@@ -547,7 +548,58 @@ class CasosDePruebaIntegrationTest {
                 + worst + " ms (por consulta: " + detail.toString().trim() + ")");
     }
 
+    // ---------------------------------------------------------------- registro con codigo de inmobiliaria
+
+    @Test @Order(17)
+    void registroSinCodigoValidoNoCreaLaCuenta() throws Exception {
+        long before = userRepository.count();
+
+        send(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(registerJson("Sin Codigo", "sincodigo@zaguan.com", "2346466661", "")), 400);
+        MvcResult wrong = send(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(registerJson("Codigo Malo", "codigomalo@zaguan.com", "2346466662", "NOEXISTE")), 400);
+
+        assertEquals("Invalid agency code", JsonPath.read(body(wrong), "$.message"));
+        assertEquals(before, userRepository.count());
+    }
+
+    @Test @Order(18)
+    void registroConCodigoEntraComoAgenteDeLaInmobiliaria() throws Exception {
+        //El agente ve el codigo de su inmobiliaria
+        String code = JsonPath.read(body(send(get("/api/agencies/" + agencyId).cookie(agentCookie), 200)), "$.registrationCode");
+
+        //Como lo tipearia una persona: minusculas y espacios
+        MvcResult r = send(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(registerJson("Agente Registrado", "registrado@zaguan.com", "2346466663",
+                        " " + code.toLowerCase() + " ")), 201);
+
+        assertEquals("AGENT", JsonPath.read(body(r), "$.rol"));
+        assertEquals(agencyId, ((Number) JsonPath.read(body(r), "$.agencyId")).longValue());
+    }
+
+    @Test @Order(19)
+    void cambiarElCodigoInvalidaElAnterior() throws Exception {
+        String old = agencyRepository.findById(agencyId).orElseThrow().getRegistrationCode();
+
+        //Un agente no lo cambia
+        send(MockMvcRequestBuilders.patch("/api/agencies/" + agencyId + "/registration-code").cookie(agentCookie), 403);
+
+        String fresh = JsonPath.read(body(send(MockMvcRequestBuilders.patch("/api/agencies/" + agencyId + "/registration-code")
+                .cookie(ownerCookie), 200)), "$.registrationCode");
+        assertFalse(old.equals(fresh));
+
+        send(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(registerJson("Codigo Viejo", "codigoviejo@zaguan.com", "2346466664", old)), 400);
+        send(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                .content(registerJson("Codigo Nuevo", "codigonuevo@zaguan.com", "2346466665", fresh)), 201);
+    }
+
     // ---------------------------------------------------------------- helpers
+
+    private String registerJson(String name, String email, String phone, String agencyCode) {
+        return "{\"name\":\"" + name + "\",\"email\":\"" + email + "\",\"password\":\"clave12345\","
+                + "\"phoneNumber\":\"" + phone + "\",\"agencyCode\":\"" + agencyCode + "\"}";
+    }
 
     private User saveUser(String name, String email, String phone, UserRol rol) {
         User u = new User();

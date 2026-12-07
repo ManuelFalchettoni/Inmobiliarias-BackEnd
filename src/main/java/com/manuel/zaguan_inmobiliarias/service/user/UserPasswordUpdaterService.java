@@ -32,7 +32,7 @@ public class UserPasswordUpdaterService {
         changePassword(user, userPasswordRequest);
     }
 
-    //Sin control de inmobiliaria: es el propio usuario, y un USER todavia no tiene.
+    //Sin control de inmobiliaria: es el propio usuario, y un ADMIN no tiene.
     //Devuelve el usuario: el cambio corta tambien la sesion actual, y el controller le arma un
     //token nuevo para que no tenga que volver a loguearse
     @Transactional

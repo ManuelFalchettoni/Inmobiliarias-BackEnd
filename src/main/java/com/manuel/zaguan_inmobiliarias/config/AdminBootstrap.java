@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import java.util.Locale;
 
 //Crea la cuenta ADMIN de Zaguan al arrancar, con ADMIN_EMAIL y ADMIN_PASSWORD. Hace falta en
-//produccion: ahi no corre el seed, el registro publico crea USER, y sin un ADMIN nadie puede dar
+//produccion: ahi no corre el seed, el registro publico pide el codigo de una inmobiliaria, y sin un ADMIN nadie puede dar
 //de alta inmobiliarias.
 //Solo si ese email no existe todavia: despues no toca nada, asi la contraseña que se cambie desde
 //la app no vuelve a la de la variable en cada reinicio. Sin las dos variables no hace nada.

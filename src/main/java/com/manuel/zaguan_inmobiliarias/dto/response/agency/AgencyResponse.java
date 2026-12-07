@@ -35,6 +35,9 @@ public class AgencyResponse {
     //URL publica del logo en MinIO. No sale en el JSON si la inmobiliaria no tiene logo
     private String iconUrl;
 
+    //Solo lo reciben el admin y los usuarios de la inmobiliaria: ningun endpoint publico devuelve AgencyResponse
+    private String registrationCode;
+
     private Boolean active;
 
     private AgencyStatus status;

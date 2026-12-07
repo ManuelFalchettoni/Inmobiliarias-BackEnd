@@ -1,6 +1,7 @@
 package com.manuel.zaguan_inmobiliarias.entity.agency;
 
 import com.manuel.zaguan_inmobiliarias.enums.agency.AgencyStatus;
+import com.manuel.zaguan_inmobiliarias.service.agency.AgencyRegistrationCodes;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -66,6 +67,11 @@ public class Agency {
     @Enumerated(EnumType.STRING)
     private AgencyStatus status;
 
+    //El codigo que pide POST /api/auth/register para crear una cuenta en esta inmobiliaria.
+    //Lo ven solo los usuarios de la inmobiliaria y el admin (AgencyResponse)
+    @Column(nullable = false, unique = true, length = AgencyRegistrationCodes.LENGTH)
+    private String registrationCode;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -74,4 +80,11 @@ public class Agency {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    //Toda inmobiliaria nueva sale con codigo, venga del alta, del seed o de un test
+    @PrePersist
+    private void assignRegistrationCode() {
+        if (registrationCode == null) {
+            registrationCode = AgencyRegistrationCodes.generate();
+        }
+    }
 }

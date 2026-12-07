@@ -31,7 +31,7 @@ public class UserFinderService {
          return userMapper.toResponse(user);
     }
 
-    //Sin control de inmobiliaria: es el propio usuario, y un USER todavia no tiene
+    //Sin control de inmobiliaria: es el propio usuario, y un ADMIN no tiene
     public UserResponse findMe(){
         Long id = agencyScopeService.currentUserId();
         User user = jpaUserRepository.findByIdAndActiveTrue(id)

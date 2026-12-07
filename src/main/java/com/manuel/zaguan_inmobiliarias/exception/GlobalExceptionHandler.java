@@ -7,7 +7,7 @@ import com.manuel.zaguan_inmobiliarias.exception.auth.InvalidCredentialsExceptio
 import com.manuel.zaguan_inmobiliarias.exception.auth.InvalidPasswordResetTokenException;
 import com.manuel.zaguan_inmobiliarias.exception.agency.AgencyNotFoundException;
 import com.manuel.zaguan_inmobiliarias.exception.agency.AgencySignupNotSentException;
-import com.manuel.zaguan_inmobiliarias.exception.agency.UserAlreadyHasAgencyException;
+import com.manuel.zaguan_inmobiliarias.exception.agency.InvalidAgencyCodeException;
 import com.manuel.zaguan_inmobiliarias.exception.contractparty.ContractPartyNotFoundException;
 import com.manuel.zaguan_inmobiliarias.exception.contractparty.ContractPartyNotOwnerException;
 import com.manuel.zaguan_inmobiliarias.exception.crm.CrmAlertNotFoundException;
@@ -167,9 +167,9 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage(), request);
     }
 
-    @ExceptionHandler(UserAlreadyHasAgencyException.class)
-    public ResponseEntity<ApiErrorResponse> handleUserAlreadyHasAgency(UserAlreadyHasAgencyException e, HttpServletRequest request){
-        return build(HttpStatus.CONFLICT, e.getMessage(), request);
+    @ExceptionHandler(InvalidAgencyCodeException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidAgencyCode(InvalidAgencyCodeException e, HttpServletRequest request){
+        return build(HttpStatus.BAD_REQUEST, e.getMessage(), request);
     }
 
     //---------------------------Property owner -----------------------

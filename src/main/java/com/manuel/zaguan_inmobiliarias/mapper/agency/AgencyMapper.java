@@ -60,6 +60,7 @@ public class AgencyMapper {
         if (agency.getIcon() != null) {
             agencyResponse.setIconUrl(photoStorage.urlOf(agency.getIcon()));
         }
+        agencyResponse.setRegistrationCode(agency.getRegistrationCode());
         agencyResponse.setStatus(agency.getStatus());
         agencyResponse.setActive(agency.getActive());
         agencyResponse.setCreatedAt(agency.getCreatedAt());

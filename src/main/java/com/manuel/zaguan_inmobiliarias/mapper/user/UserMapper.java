@@ -38,15 +38,16 @@ public class UserMapper {
         return user;
     }
 
-    //Registro desde auth. AuthUserRequest no trae rol ni inmobiliaria: entra como USER y sin
-    //agencyId. La contraseña la hashea AuthUserRegisterService
-    public User toEntity(AuthUserRequest authUserRequest){
+    //Registro desde auth: entra como AGENT de la inmobiliaria cuyo codigo puso. La inmobiliaria la
+    //resuelve AuthUserRegisterService, que tambien hashea la contraseña
+    public User toEntity(AuthUserRequest authUserRequest, Long agencyId){
         User user = new User();
 
         user.setName(authUserRequest.getName());
         user.setEmail(authUserRequest.getEmail());
         user.setPhoneNumber(authUserRequest.getPhoneNumber());
-        user.setRol(UserRol.USER);
+        user.setRol(UserRol.AGENT);
+        user.setAgencyId(agencyId);
         user.setActive(true);
 
         return user;

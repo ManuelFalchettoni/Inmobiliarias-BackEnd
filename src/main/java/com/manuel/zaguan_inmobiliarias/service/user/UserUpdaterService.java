@@ -35,7 +35,7 @@ public class UserUpdaterService {
         return save(toUpdate, userUpdateRequest);
     }
 
-    //Sin control de inmobiliaria: es el propio usuario, y un USER todavia no tiene
+    //Sin control de inmobiliaria: es el propio usuario, y un ADMIN no tiene
     @Transactional
     public UserResponse updateMe(UserUpdateRequest userUpdateRequest){
         Long id = agencyScopeService.currentUserId();

@@ -28,4 +28,9 @@ public class AuthUserRequest {
     @Size(min = 8, max = 15, message = "phoneNumber must be between 8 and 15 characters.")
     private String phoneNumber;
 
+    //El codigo de registro de la inmobiliaria: se lo da la inmobiliaria al agente.
+    //Sin uno valido no se crea la cuenta
+    @NotBlank
+    private String agencyCode;
+
 }

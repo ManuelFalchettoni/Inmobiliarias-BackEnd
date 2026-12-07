@@ -144,7 +144,7 @@ public class DataSeeder implements CommandLineRunner {
         User delSurAgent = user("Diego Sosa", "diego@delsur.test", "2230000005", delSur.getId(),
                 UserRol.AGENT, null, null);
         user("Pablo Diaz", "pablo@nuevacasa.test", "3510000006", nueva.getId(), UserRol.AGENCY, null, null);
-        user("Ana Lopez", "ana@mail.test", "1100000007", null, UserRol.USER, null, null);
+        user("Ana Lopez", "ana@nuevacasa.test", "1100000007", nueva.getId(), UserRol.AGENT, null, null);
 
         // ---------- Personas ----------
         People carlos = people("Carlos Fernandez", "1155550001", "carlos.f@mail.test",

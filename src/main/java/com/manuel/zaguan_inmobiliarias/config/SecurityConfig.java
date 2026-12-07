@@ -70,9 +70,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/agencies").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/agencies/*").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/agencies/*/restore").hasRole("ADMIN")
-                        //Sumar a la inmobiliaria a alguien registrado: la inmobiliaria o el admin, no un agente
-                        .requestMatchers(HttpMethod.POST, "/api/users/join-agency").hasAnyRole("ADMIN", "AGENCY")
-                        //La cuenta propia: cualquiera logueado, tambien un USER sin inmobiliaria
+                        //La cuenta propia: cualquiera logueado
                         .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()
                         //Manejar usuarios ajenos y los datos o el logo de la inmobiliaria: la inmobiliaria o
                         //el admin. Un agente solo ve usuarios; si no, podria crearse un AGENCY o dar de baja
@@ -84,7 +82,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PATCH, "/api/users/*/restore", "/api/users/*/password").hasAnyRole("ADMIN", "AGENCY")
                         .requestMatchers(HttpMethod.PUT, "/api/agencies/*", "/api/agencies/*/icon").hasAnyRole("ADMIN", "AGENCY")
                         .requestMatchers(HttpMethod.DELETE, "/api/agencies/*/icon").hasAnyRole("ADMIN", "AGENCY")
-                        //USER es el que se registra solo y no es de ninguna inmobiliaria: por ahora no ve nada
+                        //Cambiar el codigo de registro: un agente lo ve (GET /api/agencies/{id}) pero no lo cambia
+                        .requestMatchers(HttpMethod.PATCH, "/api/agencies/*/registration-code").hasAnyRole("ADMIN", "AGENCY")
                         .anyRequest().hasAnyRole("ADMIN", "AGENCY", "AGENT"));
 
         return http.build();

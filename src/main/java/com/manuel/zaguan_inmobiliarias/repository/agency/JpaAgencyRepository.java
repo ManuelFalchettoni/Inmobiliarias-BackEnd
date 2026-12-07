@@ -28,6 +28,11 @@ public interface JpaAgencyRepository extends JpaRepository<Agency, Long>, JpaSpe
 
     boolean existsByIdAndActiveTrue(@NonNull Long id);
 
+    //Para el registro: un codigo de una inmobiliaria dada de baja no sirve
+    Optional<Agency> findByRegistrationCodeAndActiveTrue(@NonNull String registrationCode);
+
+    boolean existsByRegistrationCode(@NonNull String registrationCode);
+
     boolean existsByCuit(@NonNull String cuit);
 
     boolean existsByCompanyName(@NonNull String companyName);
