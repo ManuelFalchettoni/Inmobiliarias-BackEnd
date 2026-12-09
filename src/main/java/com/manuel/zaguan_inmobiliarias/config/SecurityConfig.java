@@ -63,6 +63,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/error").permitAll()
                         //El health check lo consulta la plataforma, sin login. Solo dice UP o DOWN
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        //Swagger: la pagina y el JSON que lee. En prod esta apagado (application-prod)
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         //El alta de una inmobiliaria desde la web (todavia no tiene usuario) y las paginas del
                         //link que le llega a Zaguan para verificarla: ahi la credencial es el token del link
                         .requestMatchers(HttpMethod.POST, "/api/agency-signup-requests",

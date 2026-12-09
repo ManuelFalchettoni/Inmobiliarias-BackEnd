@@ -6,6 +6,8 @@ import com.manuel.zaguan_inmobiliarias.enums.property.contract.ContractStatus;
 import com.manuel.zaguan_inmobiliarias.enums.property.contract.ContractType;
 import com.manuel.zaguan_inmobiliarias.exception.property.InvalidSearchFilterException;
 import com.manuel.zaguan_inmobiliarias.service.property.contract.PropertyContractFinderService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Page;
 import com.manuel.zaguan_inmobiliarias.util.PageRequests;
@@ -18,12 +20,14 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
+@Tag(name = "Contratos", description = "Contratos de venta o alquiler")
 @RestController
 @AllArgsConstructor
 @RequestMapping("/api/property_contracts")
 public class PropertyContractFinderController {
     private final PropertyContractFinderService propertyContractFinderService;
 
+    @Operation(summary = "Obtener contrato por id")
     @GetMapping("/{id}")
     public ResponseEntity<PropertyContractResponse> findById(@PathVariable Long id){
         PropertyContractResponse propertyContractResponse = propertyContractFinderService.findById(id);
@@ -31,6 +35,7 @@ public class PropertyContractFinderController {
         return ResponseEntity.ok(propertyContractResponse);
     }
 
+    @Operation(summary = "Listar contratos")
     @GetMapping
     public ResponseEntity<Page<PropertyContractResponse>> findAll(@RequestParam(defaultValue = "0") int page,
                                                                   @RequestParam(defaultValue = "5") int size){
@@ -45,6 +50,7 @@ public class PropertyContractFinderController {
     //constante. Ejemplo, los que vencen este año: /api/property_contracts/search?endFrom=2026-01-01&endTo=2026-12-31
     //orden: inicio (el mas nuevo primero) o vencimiento (el que vence antes primero, las ventas
     //sin endDate al final). Lista cerrada y no un sort libre: un campo que no existe seria un 500
+    @Operation(summary = "Buscar contratos con filtros")
     @GetMapping("/search")
     public ResponseEntity<Page<PropertyContractResponse>> search(
             @RequestParam(required = false) Long agencyId,

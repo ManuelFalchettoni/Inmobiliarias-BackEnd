@@ -7,6 +7,9 @@ import com.manuel.zaguan_inmobiliarias.service.auth.AuthCookieService;
 import com.manuel.zaguan_inmobiliarias.service.auth.user.AuthUserLoginService;
 import com.manuel.zaguan_inmobiliarias.service.jwt.JwtService;
 import com.manuel.zaguan_inmobiliarias.service.user.UserFinderService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -17,6 +20,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@Tag(name = "Autenticación", description = "Login, logout, registro y recuperación de contraseña")
+@SecurityRequirements() //Publico: sin candado en Swagger
 @RestController
 @RequestMapping("/api/auth/login")
 @AllArgsConstructor
@@ -27,6 +32,7 @@ public class AuthUserLoginController {
     private final UserMapper userMapper;
     private final AuthCookieService authCookieService;
 
+    @Operation(summary = "Iniciar sesión")
     @PostMapping()
     public ResponseEntity<UserResponse> login(@Valid @RequestBody AuthUserLoginRequest loginRequest,
                                               HttpServletResponse response) {

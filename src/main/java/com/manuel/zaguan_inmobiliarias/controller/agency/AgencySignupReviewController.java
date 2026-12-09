@@ -4,6 +4,9 @@ import com.manuel.zaguan_inmobiliarias.entity.agency.Agency;
 import com.manuel.zaguan_inmobiliarias.entity.user.User;
 import com.manuel.zaguan_inmobiliarias.service.agency.AgencySignupReviewService;
 import com.manuel.zaguan_inmobiliarias.service.agency.AgencySignupReviewService.PendingSignup;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -22,6 +25,8 @@ import java.util.Optional;
 //token del link es la credencial).
 //El GET solo muestra los datos y los botones; aprobar y rechazar son POST. Asi un antivirus o la
 //vista previa del correo, que abren los links por su cuenta, no deciden nada
+@Tag(name = "Alta de agencias", description = "Solicitudes de alta desde la web y su verificación por mail")
+@SecurityRequirements() //Publico: sin candado en Swagger
 @RestController
 @RequestMapping(value = "/api/agency-signup-requests", produces = MediaType.TEXT_HTML_VALUE)
 @AllArgsConstructor
@@ -32,6 +37,7 @@ public class AgencySignupReviewController {
 
     private final AgencySignupReviewService agencySignupReviewService;
 
+    @Operation(summary = "Página para revisar una solicitud de alta")
     @GetMapping("/review")
     public ResponseEntity<String> review(@RequestParam(required = false) String token) {
         Optional<PendingSignup> pending = agencySignupReviewService.findPending(token);
@@ -68,6 +74,7 @@ public class AgencySignupReviewController {
         return page(HttpStatus.OK, "Verificar " + agency.getCompanyName(), body);
     }
 
+    @Operation(summary = "Aprobar una solicitud de alta")
     @PostMapping(value = "/approve", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<String> approve(@RequestParam(required = false) String token) {
         return agencySignupReviewService.approve(token)
@@ -77,6 +84,7 @@ public class AgencySignupReviewController {
                 .orElseGet(() -> page(HttpStatus.NOT_FOUND, "Link inválido", "<p>" + INVALID_LINK + "</p>"));
     }
 
+    @Operation(summary = "Rechazar una solicitud de alta")
     @PostMapping(value = "/deny", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<String> deny(@RequestParam(required = false) String token) {
         return agencySignupReviewService.deny(token)
