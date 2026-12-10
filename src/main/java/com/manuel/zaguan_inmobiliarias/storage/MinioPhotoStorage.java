@@ -1,6 +1,5 @@
 package com.manuel.zaguan_inmobiliarias.storage;
 
-import com.manuel.zaguan_inmobiliarias.exception.property.photo.InvalidPhotoException;
 import com.manuel.zaguan_inmobiliarias.exception.property.photo.PhotoStorageException;
 import io.minio.BucketExistsArgs;
 import io.minio.MakeBucketArgs;
@@ -10,22 +9,22 @@ import io.minio.RemoveObjectArgs;
 import io.minio.SetBucketPolicyArgs;
 import io.minio.errors.MinioException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Set;
-import java.util.UUID;
 
+//La que se usa salvo que app.photos.storage diga otra cosa (ver SupabasePhotoStorage)
 @Component
+@ConditionalOnProperty(name = "app.photos.storage", havingValue = "minio", matchIfMissing = true)
 public class MinioPhotoStorage implements PhotoStorage {
 
     private final MinioClient minioClient;
     private final String bucket;
     private final String publicUrl;
-    private static final Set<String> ALLOWED = Set.of("jpg", "jpeg", "png", "webp");
 
     //El bucket se prepara en la primera subida, no en el constructor: si MinIO esta caido,
     //el bean igual se crea y la API arranca. Antes fallaba el bean y no levantaba nada,
@@ -58,32 +57,16 @@ public class MinioPhotoStorage implements PhotoStorage {
 
     @Override
     public String store(MultipartFile file) {
-        //1. El archivo tiene que venir con contenido
-        if (file == null || file.isEmpty()) {
-            throw new InvalidPhotoException("The file is empty");
-        }
+        //1. Archivo con contenido, extension permitida y content-type de imagen
+        String extension = PhotoFiles.validate(file);
 
-        //2. Extension permitida
-        String extension = extensionOf(file.getOriginalFilename());
-        if (!ALLOWED.contains(extension)) {
-            throw new InvalidPhotoException("Invalid format: " + extension);
-        }
+        //2. Nombre nuevo, sin relacion con el original
+        String fileName = PhotoFiles.newName(extension);
 
-        //3. El content-type tiene que ser de imagen: la extension la elige el cliente y se
-        //puede renombrar cualquier archivo a .jpg. El bucket es de lectura publica, asi que lo
-        //que entra se sirve tal cual
-        String contentType = file.getContentType();
-        if (contentType == null || !contentType.startsWith("image/")) {
-            throw new InvalidPhotoException("Invalid content type: " + contentType);
-        }
-
-        //4 Nombre nuevo, sin relacion con el original
-        String fileName = UUID.randomUUID() + "." + extension;
-
-        //5 Con MinIO caido esto tira PhotoStorageException y el endpoint responde 500
+        //3. Con MinIO caido esto tira PhotoStorageException y el endpoint responde 500
         ensureBucket();
 
-        //6 Subir a MinIO. El -1 es el tamaño de las partes: con el tamaño del archivo MinIO lo calcula solo
+        //4. Subir a MinIO. El -1 es el tamaño de las partes: con el tamaño del archivo MinIO lo calcula solo
         try (InputStream input = file.getInputStream()) {
             minioClient.putObject(PutObjectArgs.builder()
                     .bucket(bucket)
@@ -95,13 +78,13 @@ public class MinioPhotoStorage implements PhotoStorage {
             throw new PhotoStorageException("File could not be saved", e);
         }
 
-        //7 El objectKey que se guarda en la base
+        //5. El objectKey que se guarda en la base
         return fileName;
     }
 
     @Override
     public String store(byte[] content, String extension, String contentType) {
-        String fileName = UUID.randomUUID() + "." + extension;
+        String fileName = PhotoFiles.newName(extension);
         ensureBucket();
         try (InputStream input = new ByteArrayInputStream(content)) {
             minioClient.putObject(PutObjectArgs.builder()
@@ -171,13 +154,5 @@ public class MinioPhotoStorage implements PhotoStorage {
         } catch (MinioException e) {
             throw new PhotoStorageException("Could not prepare the MinIO bucket: " + bucket, e);
         }
-    }
-
-    private String extensionOf(String originalFilename) {
-        if (originalFilename == null) {
-            return "";
-        }
-        int dot = originalFilename.lastIndexOf('.');
-        return dot < 0 ? "" : originalFilename.substring(dot + 1).toLowerCase();
     }
 }

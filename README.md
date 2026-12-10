@@ -45,7 +45,9 @@ defaults para secretos ni direcciones: si falta una variable, la app no levanta.
 `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `MINIO_URL`, `MINIO_USER`, `MINIO_PASSWORD`,
 `CORS_ORIGINS`, `JWT_SECRET`, `MAIL_FROM`, `FRONTEND_URL` y `BACKEND_URL` (`DB_PORT` y
 `MAIL_PORT` tienen default: 3306 y 587). Para el mail, SMTP (`MAIL_HOST`, `MAIL_USER`,
-`MAIL_PASSWORD`) o la API de Brevo (`BREVO_API_KEY`); sin ninguno no arranca.
+`MAIL_PASSWORD`) o la API de Brevo (`BREVO_API_KEY`); sin ninguno no arranca. Para las fotos,
+MinIO o un S3 sin ruta en la dirección, como R2 (`MINIO_*`), o Supabase Storage por su API
+(`PHOTO_STORAGE=supabase`, `SUPABASE_URL` y `SUPABASE_SECRET_KEY`, sin las `MINIO_*`).
 
 El deploy gratuito (Vercel + Railway + TiDB + R2 + Brevo) está paso a paso en [DEPLOY.md](DEPLOY.md).
 

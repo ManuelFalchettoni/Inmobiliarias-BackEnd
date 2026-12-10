@@ -31,6 +31,14 @@ Variables: `DB_HOST`, `DB_PORT=4000`, `DB_NAME=zaguan_inmobiliarias`, `DB_USER`,
 Las tablas las crea Flyway en el primer arranque. TiDB es compatible con MySQL pero no es MySQL:
 si una migración falla, el error queda en los logs del deploy en Railway.
 
+- Las migraciones nuevas van con un cambio por `ALTER TABLE`: TiDB rechaza modificar una
+  columna y agregarle un índice en el mismo (`Unsupported operate same column`).
+- Si una migración falla, la base queda a medio migrar y Flyway no arranca más
+  (`Detected failed migration`). Con la base vacía, lo más simple es correr
+  `DROP DATABASE zaguan_inmobiliarias; CREATE DATABASE zaguan_inmobiliarias;` y reiniciar el
+  deploy, pero solo después de que el deploy con el arreglo sea el único activo: un reintento del
+  deploy viejo la vuelve a romper.
+
 ## 2. Fotos
 
 ### Opción A: Cloudflare R2
@@ -48,13 +56,18 @@ Variables: `MINIO_URL=https://<account-id>.r2.cloudflarestorage.com`, `MINIO_USE
 
 ### Opción B: Supabase Storage (sin tarjeta)
 
-1. Crear un proyecto en supabase.com. En *Storage*: crear el bucket `photos` y marcarlo **Public**.
-2. *Storage > Settings > S3 Connection*: activarlo y crear una access key.
+1. Crear un proyecto en supabase.com, en la región más cerca de los usuarios (São Paulo,
+   `sa-east-1`): las fotos las baja el navegador directo de Supabase.
+2. En *Storage*: crear el bucket `photos` y marcarlo **Public**.
+3. *Project Settings > API Keys*: copiar una **Secret key** (`sb_secret_...`). Sube y borra
+   saltándose los permisos de Supabase, así que va solo en Railway.
 
-Variables: `MINIO_URL=https://<ref>.supabase.co/storage/v1/s3`, `MINIO_USER`, `MINIO_PASSWORD`,
-`MINIO_BUCKET=photos`, `MINIO_REGION` (la región del proyecto, por ejemplo `sa-east-1`),
-`MINIO_PHOTOS_URL=https://<ref>.supabase.co/storage/v1/object/public/photos`,
-`MINIO_MANAGE_BUCKET=false`.
+Variables: `PHOTO_STORAGE=supabase`, `SUPABASE_URL=https://<ref>.supabase.co`,
+`SUPABASE_SECRET_KEY`, `SUPABASE_BUCKET=photos`. Las `MINIO_*` no hacen falta.
+
+La app va por la API HTTP de Supabase y no por su S3: el cliente de MinIO no acepta una
+dirección con ruta, y la del S3 de Supabase la lleva (`/storage/v1/s3`). Las access keys de
+*Storage > S3* no se usan.
 
 ## 3. Mail: Brevo
 
@@ -86,13 +99,11 @@ Sin dominio propio, algunos mails pueden caer en spam.
    DB_PASSWORD=
    DB_PARAMS=&sslMode=VERIFY_IDENTITY
 
-   MINIO_URL=
-   MINIO_USER=
-   MINIO_PASSWORD=
-   MINIO_BUCKET=
-   MINIO_REGION=
-   MINIO_PHOTOS_URL=
-   MINIO_MANAGE_BUCKET=false
+   # Fotos con Supabase (opción B). Con R2, en vez de estas cuatro van las MINIO_* de la opción A
+   PHOTO_STORAGE=supabase
+   SUPABASE_URL=
+   SUPABASE_SECRET_KEY=
+   SUPABASE_BUCKET=photos
 
    BREVO_API_KEY=
    MAIL_FROM=
