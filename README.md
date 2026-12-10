@@ -47,7 +47,7 @@ defaults para secretos ni direcciones: si falta una variable, la app no levanta.
 `MAIL_PORT` tienen default: 3306 y 587). Para el mail, SMTP (`MAIL_HOST`, `MAIL_USER`,
 `MAIL_PASSWORD`) o la API de Brevo (`BREVO_API_KEY`); sin ninguno no arranca.
 
-El deploy gratuito (Vercel + Render + TiDB + R2 + Brevo) está paso a paso en [DEPLOY.md](DEPLOY.md).
+El deploy gratuito (Vercel + Railway + TiDB + R2 + Brevo) está paso a paso en [DEPLOY.md](DEPLOY.md).
 
 - La cookie del login va siempre con `Secure`, así que la API tiene que estar detrás de https.
 - Front y API en el mismo dominio (`app.x.com` y `api.x.com`): alcanza con el default,
