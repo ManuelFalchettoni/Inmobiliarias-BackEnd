@@ -6,8 +6,10 @@ ALTER TABLE `agencies` ADD COLUMN `registration_code` varchar(8) NULL;
 UPDATE `agencies`
 SET `registration_code` = UPPER(SUBSTRING(SHA2(CONCAT(`id`, '-', UUID(), '-', RAND()), 256), 1, 8));
 
+-- Un cambio por ALTER: TiDB no deja modificar una columna y agregarle un indice en el mismo
+ALTER TABLE `agencies` MODIFY `registration_code` varchar(8) NOT NULL;
+
 ALTER TABLE `agencies`
-    MODIFY `registration_code` varchar(8) NOT NULL,
     ADD CONSTRAINT `uk_agencies_registration_code` UNIQUE (`registration_code`);
 
 -- El rol USER desaparece. Uno con inmobiliaria (lo habia creado la inmobiliaria misma) pasa a AGENT
