@@ -23,5 +23,9 @@ COPY --from=build /build/target/zaguan-inmobiliarias-*.jar app.jar
 USER app
 ENV SPRING_PROFILES_ACTIVE=prod
 EXPOSE 8080
-# MaxRAMPercentage: la JVM toma la memoria del contenedor, no la de la maquina entera
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
+# MaxRAMPercentage: la JVM toma la memoria del contenedor, no la de la maquina entera.
+# JAVA_OPTS se pisa desde la plataforma: con 512 MB (Render gratis) conviene dejarle menos al heap,
+# porque la JVM usa mas memoria aparte (metaspace, threads). Ver render.yaml
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
+# sh -c para que $JAVA_OPTS se expanda; exec para que java sea el proceso 1 y reciba el SIGTERM
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

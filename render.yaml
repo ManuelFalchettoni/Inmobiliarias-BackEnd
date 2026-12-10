@@ -1,0 +1,73 @@
+# Blueprint de Render: en el panel, New > Blueprint y elegir este repo. Crea el servicio de la API
+# con el Dockerfile. Las variables con sync: false las pide Render al crearlo (son secretas o
+# dependen de cada cuenta); el paso a paso esta en DEPLOY.md
+services:
+  - type: web
+    name: zaguan-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8080"
+      # 512 MB en total: heap chico, GC serial (usa menos memoria que G1 con un solo CPU) y
+      # stacks de thread mas chicos
+      - key: JAVA_OPTS
+        value: "-XX:MaxRAMPercentage=55 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=48m -XX:MaxMetaspaceSize=192m"
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: SERVER_TOMCAT_THREADS_MAX
+        value: "40"
+
+      # Base (TiDB Cloud Starter)
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_PARAMS
+        value: "&sslMode=VERIFY_IDENTITY"
+
+      # Fotos (Cloudflare R2 o Supabase Storage)
+      - key: MINIO_URL
+        sync: false
+      - key: MINIO_USER
+        sync: false
+      - key: MINIO_PASSWORD
+        sync: false
+      - key: MINIO_BUCKET
+        sync: false
+      - key: MINIO_REGION
+        sync: false
+      - key: MINIO_PHOTOS_URL
+        sync: false
+      - key: MINIO_MANAGE_BUCKET
+        value: "false"
+
+      # Mail por la API de Brevo: el plan gratis de Render bloquea el SMTP
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+      # Direcciones: todo pasa por el dominio de Vercel (vercel.json del front hace de proxy de /api)
+      - key: CORS_ORIGINS
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: BACKEND_URL
+        sync: false
+
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

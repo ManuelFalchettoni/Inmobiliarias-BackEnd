@@ -43,8 +43,11 @@ Variables de entorno, todas con default para local: `DB_HOST`, `DB_PORT`, `DB_NA
 Se arranca con `SPRING_PROFILES_ACTIVE=prod` (`application-prod.properties`). Ahí no hay
 defaults para secretos ni direcciones: si falta una variable, la app no levanta. Hacen falta
 `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `MINIO_URL`, `MINIO_USER`, `MINIO_PASSWORD`,
-`CORS_ORIGINS`, `JWT_SECRET`, `MAIL_HOST`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`,
-`FRONTEND_URL` y `BACKEND_URL` (`DB_PORT` y `MAIL_PORT` tienen default: 3306 y 587).
+`CORS_ORIGINS`, `JWT_SECRET`, `MAIL_FROM`, `FRONTEND_URL` y `BACKEND_URL` (`DB_PORT` y
+`MAIL_PORT` tienen default: 3306 y 587). Para el mail, SMTP (`MAIL_HOST`, `MAIL_USER`,
+`MAIL_PASSWORD`) o la API de Brevo (`BREVO_API_KEY`); sin ninguno no arranca.
+
+El deploy gratuito (Vercel + Render + TiDB + R2 + Brevo) está paso a paso en [DEPLOY.md](DEPLOY.md).
 
 - La cookie del login va siempre con `Secure`, así que la API tiene que estar detrás de https.
 - Front y API en el mismo dominio (`app.x.com` y `api.x.com`): alcanza con el default,

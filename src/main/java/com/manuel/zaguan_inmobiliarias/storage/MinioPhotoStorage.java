@@ -34,9 +34,21 @@ public class MinioPhotoStorage implements PhotoStorage {
 
     public MinioPhotoStorage(MinioClient minioClient,
                              @Value("${minio.public-url}") String publicBaseUrl,
-                             @Value("${minio.bucket}") String bucket) {
+                             @Value("${minio.bucket}") String bucket,
+                             @Value("${minio.photos-url:}") String photosUrl,
+                             @Value("${minio.manage-bucket:true}") boolean manageBucket) {
         this.minioClient = minioClient;
         this.bucket = bucket;
+        //Sin manejar el bucket se da por listo: lo crea y lo hace publico quien administra el
+        //storage, desde su panel. Hace falta con R2 o Supabase, que no aceptan setBucketPolicy
+        this.bucketReady = !manageBucket;
+        //minio.photos-url: la direccion completa hasta la carpeta de las fotos, cuando no es
+        //public-url + "/" + bucket. En R2 el dominio publico ya es del bucket
+        //(https://pub-xxx.r2.dev/<foto>) y en Supabase lleva /storage/v1/object/public/<bucket>
+        if (photosUrl != null && !photosUrl.isBlank()) {
+            this.publicUrl = photosUrl.trim().replaceAll("/+$", "");
+            return;
+        }
         //Con minio.public-url y no minio.url: la app puede hablarle a MinIO por una direccion interna
         //(http://minio:9000) que el navegador no alcanza. Asi queda la URL de cada foto:
         //http://localhost:9000/photos/<uuid>.jpg. Como en la base se guarda solo el nombre, cambiar
